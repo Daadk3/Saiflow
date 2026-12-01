@@ -64,22 +64,22 @@ describe("copy: one namespace, both locales, nothing fabricated", () => {
 
   test("the required Arabic copy is present verbatim", () => {
     const h = ar.home as Record<string, Record<string, string>>;
-    assert.equal(h.hero.title, "افتح متجرك واستعد للإطلاق، أو اكتشف منتجك القادم.");
-    assert.equal(h.hero.primaryCta, "افتح متجرك الآن");
+    assert.equal(h.hero.title, "جهّز متجرك وانضم لقائمة الانتظار، أو اكتشف منتجك القادم.");
+    assert.equal(h.hero.primaryCta, "جهّز متجرك");
     assert.equal(h.hero.secondaryCta, "تصفح المنتجات");
     assert.equal(h.hero.trustLine, "فتح المتجر مجاني · دفع آمن على المنتجات المتاحة · تسليم رقمي مباشر");
     const paths = h.paths as unknown as { title: string; sell: Record<string, string>; buy: Record<string, string> };
     assert.equal(paths.title, "ماذا تريد أن تفعل اليوم؟");
     assert.equal(paths.sell.title, "افتح متجرك");
-    assert.equal(paths.sell.cta, "افتح متجرك الآن");
+    assert.equal(paths.sell.cta, "جهّز متجرك");
     assert.equal(paths.buy.title, "شراء منتج رقمي");
     assert.equal(paths.buy.cta, "تصفح المنتجات");
     assert.equal(h.categories.title, "أي شيء رقمي يمكن أن يجد مكانه هنا.");
     assert.equal(h.featured.title, "اكتشف منتجات تستحق التجربة");
     assert.equal(h.featured.viewProduct, "عرض المنتج");
     assert.equal(h.creator.title, "فكرتك تستحق متجرًا.");
-    assert.equal(h.creator.cta, "افتح متجرك الآن");
-    assert.equal(h.steps.title, "افتح متجرك الآن واستعد للإطلاق في ثلاث خطوات");
+    assert.equal(h.creator.cta, "جهّز متجرك");
+    assert.equal(h.steps.title, "جهّز متجرك في ثلاث خطوات");
     assert.equal(h.buyer.title, "اكتشف. اشترِ. حمّل.");
     assert.equal(h.trust.title, "مصمم للبيع الرقمي");
     assert.equal(h.finalCta.title, "جاهز تبدأ؟");
