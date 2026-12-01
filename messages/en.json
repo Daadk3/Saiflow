@@ -46,8 +46,8 @@
     "softwareDesc": "Scripts, tools, plugins, and indie apps. Sell your code to buyers who need exactly what you built."
   },
   "cta": {
-    "stickyLabel": "Open your shop now",
-    "stickyAria": "Open your shop now and get ready for launch"
+    "stickyLabel": "Set up your shop",
+    "stickyAria": "Set up your shop and join the waitlist"
   },
   "home": {
     "hero": {
@@ -187,7 +187,7 @@
     "ariaFooter": "Site footer",
     "newsletterEmailAria": "Email address for newsletter",
     "newsletterComingSoon": "Newsletter coming soon — thanks for your interest!",
-    "newsletterSaved": "Your email is saved. We will write when outside-seller payouts start.",
+    "newsletterSaved": "Your email is saved. We'll tell you when selling opens to outside sellers.",
     "newsletterError": "We could not save that just now. Try again in a little while.",
     "termsSummary": "Terms summary",
     "columnProduct": "Product",
@@ -947,7 +947,7 @@
     "notice": "SaiFlow's own stores are live and selling now. Opening a shop as an outside seller is early access: you can create your store and prepare your products now. The multi-seller marketplace has not launched, and outside-seller payouts start at launch. The timing is still to be confirmed."
   },
   "preLaunch": {
-    "banner": "SaiFlow's own stores take orders now. Opening a shop as an outside seller is early access. Payouts start at launch, and the timing is still to be confirmed.",
+    "banner": "Selling isn't open to outside sellers yet. Set up your shop and join the waitlist.",
     "comingSoon": "Buying is unavailable on this page right now",
     "checkoutDisabled": "Buying is unavailable on this page right now.",
     "payoutsCard": {
