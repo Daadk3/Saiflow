@@ -442,7 +442,7 @@
     "logInToAccount": "Log in to your account",
     "signup": {
       "heroTitle": "Create your account",
-      "heroSubtitle": "Open your shop now and get ready for launch",
+      "heroSubtitle": "Set up your shop and join the waitlist",
       "googleButton": "Sign up with Google",
       "emailDivider": "or sign up with email",
       "nameLabel": "Name",
@@ -568,12 +568,12 @@
       "feature1": "Unlimited products",
       "feature2": "Unlimited sales",
       "feature3": "Secure file hosting",
-      "feature4": "Payouts (activating with launch)",
+      "feature4": "Payouts (not on yet)",
       "feature5": "Sales dashboard & analytics",
       "feature6": "Email notifications",
       "feature7": "Custom product links",
       "feature8": "Direct founder support",
-      "cta": "Open your shop now — it's free",
+      "cta": "Set up your shop — it's free",
       "ctaNote": "No credit card required"
     },
     "comparison": {
@@ -590,7 +590,7 @@
       "saiflowFree": "None. Planned terms, finalized before launch.",
       "saiflowRate": "7%",
       "saiflowFast": "Minutes",
-      "saiflowInstant": "At launch",
+      "saiflowInstant": "Not on yet",
       "saiflowNone": "TBA",
       "themTransaction": "5-10% + monthly",
       "themSlow": "Days or weeks",
@@ -601,11 +601,11 @@
       "heading": "Common questions",
       "subheading": "Everything you might wonder before signing up",
       "q1": "When do I get paid?",
-      "a1": "SaiFlow's own stores take orders now. For outside sellers, payouts start at launch, and the timing is still to be confirmed. When payouts begin, your share is sent by bank transfer to a Saudi IBAN in your name.",
+      "a1": "SaiFlow's own stores take orders now. Selling and payouts are not on yet for outside sellers, and no date is set. Your share is paid by bank transfer to a Saudi IBAN in your name.",
       "q2": "Are there any hidden fees?",
       "a2": "SaiFlow's commission is 7% of each sale. There is no monthly fee or subscription. Planned terms, finalized before launch.",
       "q3": "Who are the products for?",
-      "a3": "Products are in Arabic and English. International buyers are not active yet. SaiFlow's own stores are selling now, and opening a shop as an outside seller is early access.",
+      "a3": "Products are in Arabic and English. International buyers are not active yet. SaiFlow's own stores are selling now. Selling isn't open to outside sellers yet: set up your shop and join the waitlist.",
       "q4": "What file types can I sell?",
       "a4": "You can sell PDFs, ebooks, videos, audio files (MP3, WAV), ZIP archives, images, software, templates, and more. If it's digital, you can sell it on Saiflow.",
       "q5": "Do I need technical skills?",
@@ -614,7 +614,7 @@
       "a6": "There's nothing to cancel. Since there are no monthly fees or subscriptions (planned terms, finalized before launch), you can stop using Saiflow whenever you want, with no penalties."
     },
     "cta": {
-      "title": "Open your shop and get ready for launch",
+      "title": "Set up your shop and join the waitlist",
       "subtitle": "Our commission is 7% of each sale, with no monthly fee. Planned terms, finalized before launch. SaiFlow's own stores are selling now.",
       "primary": "Get started",
       "note": "Free to start • No credit card required"
@@ -654,10 +654,10 @@
         ]
       },
       "payouts": {
-        "title": "Outside-seller payouts — starting at launch",
-        "description": "SaiFlow's own stores take orders now. Outside-seller payouts start at launch, and the timing is still to be confirmed.",
+        "title": "Outside-seller payouts — not on yet",
+        "description": "SaiFlow's own stores take orders now. Selling and payouts are not on yet for outside sellers, and no date is set.",
         "items": [
-          "Activating with launch"
+          "Not on yet"
         ]
       },
       "delivery": {
@@ -715,9 +715,9 @@
       }
     },
     "cta": {
-      "title": "Open your shop and get ready for launch",
-      "subtitle": "Build your store today. Outside-seller payouts start at launch, and the timing is still to be confirmed.",
-      "primary": "Open your shop now — it's free",
+      "title": "Set up your shop and join the waitlist",
+      "subtitle": "Build your store today and join the waitlist. Selling and payouts are not on yet for outside sellers, and no date is set.",
+      "primary": "Set up your shop — it's free",
       "note": "Free to start • No credit card required"
     }
   },
@@ -872,7 +872,7 @@
         },
         "payouts": {
           "question": "When do I get paid?",
-          "answer": "SaiFlow's own stores take orders now. For outside sellers, payouts start at launch, and the timing is still to be confirmed. When they begin, your share (each sale minus SaiFlow's 7% commission — planned terms, finalized before launch) is sent by bank transfer to a Saudi bank account (IBAN) in your name, which you add on your store's Payouts page. International buyers are not active yet."
+          "answer": "SaiFlow's own stores take orders now. Selling and payouts are not on yet for outside sellers, and no date is set. Your share (each sale minus SaiFlow's 7% commission — planned terms, finalized before launch) is paid by bank transfer to a Saudi bank account (IBAN) in your name, which you add on your store's Payouts page. International buyers are not active yet."
         },
         "delivery": {
           "question": "How do customers receive their files?",
@@ -911,7 +911,7 @@
       "clearFilters": "Clear filters",
       "byShop": "by {shop}",
       "emptyTitle": "No products listed yet",
-      "emptyBody": "The first products are on their way. Open your shop now and get ready for launch.",
+      "emptyBody": "The first products are on their way. Set up your shop and join the waitlist.",
       "emptyFilteredTitle": "No matching results",
       "emptyFilteredBody": "Try adjusting your filters or browse everything available.",
       "emptyCta": "Open your store"
@@ -944,7 +944,7 @@
     }
   },
   "outsideSeller": {
-    "notice": "SaiFlow's own stores are live and selling now. Opening a shop as an outside seller is early access: you can create your store and prepare your products now. The multi-seller marketplace has not launched, and outside-seller payouts start at launch. The timing is still to be confirmed."
+    "notice": "SaiFlow's own stores are live and selling now. Selling isn't open to outside sellers yet: set up your shop and join the waitlist. Selling and payouts are not on yet, and no date is set."
   },
   "preLaunch": {
     "banner": "Selling isn't open to outside sellers yet. Set up your shop and join the waitlist.",

@@ -31,8 +31,8 @@ export default async function AboutPage() {
             </h2>
             <p>
               {ar
-                ? "ساي فلو منصة عربية أولًا للمنتجات الرقمية باللغتين العربية والإنجليزية. متاجر ساي فلو نفسها تعمل وتبيع الآن، ويمكن شراء المنتجات المتاحة منها. فتح متجر لبائع من خارج المنصة وصول مبكر: تجهيز المتجر متاح اليوم، وتبدأ تحويلات أرباح البائعين الخارجيين عند الإطلاق، والموعد سيُؤكد لاحقًا. إطلاق السوق متعدد البائعين لم يتم بعد."
-                : "Saiflow is an Arabic-first platform for digital products in Arabic and English. SaiFlow's own stores are live and selling now, and you can buy the products they offer. Opening a shop as an outside seller is early access: you can prepare a store today, and outside-seller payouts start at launch. The timing is still to be confirmed. The multi-seller marketplace has not launched yet."}
+                ? "ساي فلو منصة عربية أولًا للمنتجات الرقمية باللغتين العربية والإنجليزية. متاجر ساي فلو نفسها تعمل وتبيع الآن، ويمكن شراء المنتجات المتاحة منها. البيع للبائعين من خارج المنصة لم يُفتح بعد: جهّز متجرك وانضم لقائمة الانتظار. البيع وتحويل الأرباح غير مفعّلين بعد، ولا يوجد موعد محدد."
+                : "Saiflow is an Arabic-first platform for digital products in Arabic and English. SaiFlow's own stores are live and selling now, and you can buy the products they offer. Selling isn't open to outside sellers yet: set up your shop and join the waitlist. Selling and payouts are not on yet, and no date is set."}
             </p>
           </section>
 
