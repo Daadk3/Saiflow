@@ -13,9 +13,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => readFileSync(resolve(ROOT, p), "utf8");
 
 const EN =
-  "SaiFlow's own stores are live and selling now. Opening a shop as an outside seller is early access: you can create your store and prepare your products now. The multi-seller marketplace has not launched, and outside-seller payouts start at launch. The timing is still to be confirmed.";
+  "SaiFlow's own stores are live and selling now. Selling isn't open to outside sellers yet: set up your shop and join the waitlist. Selling and payouts are not on yet, and no date is set.";
 const AR =
-  "متاجر ساي فلو نفسها تعمل وتبيع الآن. فتح متجر لبائع من خارج المنصة وصول مبكر: يمكنك إنشاء متجرك وتجهيز منتجاتك الآن. إطلاق السوق متعدد البائعين لم يبدأ بعد، وتبدأ تحويلات أرباح البائعين الخارجيين عند الإطلاق، والموعد سيُؤكد لاحقًا.";
+  "متاجر ساي فلو نفسها تعمل وتبيع الآن. البيع للبائعين من خارج المنصة لم يُفتح بعد: جهّز متجرك وانضم لقائمة الانتظار. البيع وتحويل الأرباح غير مفعّلين بعد، ولا يوجد موعد محدد.";
 
 const PAGES = [
   "components/auth/SignupForm.tsx",
