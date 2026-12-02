@@ -83,6 +83,14 @@ describe("privacy and terms copy", () => {
     assert.match(src, /at least 18 years old/);
   });
 
+  test("section 1 discloses the agent launch waitlist", () => {
+    const src = read("app/privacy/page.tsx");
+    assert.ok(
+      src.includes("If you ask to be notified when an agent launches") &&
+        src.includes("you can ask us to delete it"),
+    );
+  });
+
   test("the terms require 18 or older", () => {
     const src = read("app/terms/page.tsx");
     assert.match(src, /at least 18 years old to create an account or use the Service/);
