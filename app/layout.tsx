@@ -3,6 +3,16 @@ import { Cairo } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { THEME_STORAGE_KEY, isThemeChoice, themeInitScript } from "@/lib/theme";
+import { env } from "@/lib/env";
+import {
+  gaScriptSrc,
+  gaSnippet,
+  metaPixelNoscriptSrc,
+  metaPixelSnippet,
+  validGaMeasurementId,
+  validMetaPixelId,
+} from "@/lib/analytics/config";
+import { AnalyticsEvents } from "@/components/analytics/AnalyticsEvents";
 import { Providers } from "./provider";
 import "./globals.css";
 import type { Metadata } from "next";
@@ -87,11 +97,23 @@ export default async function RootLayout({
   // paint, and the blocking script applies the same default.
   const storedTheme = (await cookies()).get(THEME_STORAGE_KEY)?.value;
   const themeClass = isThemeChoice(storedTheme) ? storedTheme : "dark";
+  // Invalid ids are treated as unset, so a bad analytics value cannot
+  // inject markup or change the page when the vars are absent.
+  const metaPixelId = validMetaPixelId(env.NEXT_PUBLIC_META_PIXEL_ID);
+  const gaMeasurementId = validGaMeasurementId(env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+  const metaSnippet = metaPixelId ? metaPixelSnippet(metaPixelId) : null;
+  const gaInline = gaMeasurementId ? gaSnippet(gaMeasurementId) : null;
+  const gaSrc = gaMeasurementId ? gaScriptSrc(gaMeasurementId) : null;
+  const metaNoscript = metaPixelId ? metaPixelNoscriptSrc(metaPixelId) : null;
+  const analyticsOn = Boolean(metaSnippet || gaInline);
 
   return (
     <html lang={locale} dir={dir} className={themeClass} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {gaSrc ? <script async src={gaSrc} /> : null}
+        {gaInline ? <script dangerouslySetInnerHTML={{ __html: gaInline }} /> : null}
+        {metaSnippet ? <script dangerouslySetInnerHTML={{ __html: metaSnippet }} /> : null}
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/icon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
@@ -105,6 +127,14 @@ export default async function RootLayout({
         <PreLaunchBanner />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
+            {analyticsOn ? <AnalyticsEvents /> : null}
+            {metaNoscript ? (
+              <noscript
+                dangerouslySetInnerHTML={{
+                  __html: `<img height="1" width="1" style="display:none" alt="" src="${metaNoscript.replace(/&/g, "&amp;")}" />`,
+                }}
+              />
+            ) : null}
             <ErrorBoundary>
               <a href="#main-content" className="skip-to-main">
                 {t("skipToMain")}
