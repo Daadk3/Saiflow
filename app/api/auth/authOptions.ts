@@ -12,6 +12,8 @@ import { assertSessionStillValid, SessionRevokedError } from "@/lib/auth/session
 import { postSignInUrl } from "@/lib/safe-callback";
 import { POLICY_VERSION } from "@/lib/policy";
 import { consumeSignupConsent } from "@/lib/signup-consent";
+import { signupAnalyticsEnabled } from "@/lib/analytics/config";
+import { applySignupClaim } from "@/lib/analytics/signup-claim";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -110,6 +112,12 @@ export const authOptions: NextAuthOptions = {
                 termsVersion: POLICY_VERSION,
               },
             });
+            // Same user object the jwt callback receives (no adapter, so
+            // NextAuth will not set isNewUser). Returning logins skip this.
+            // Off entirely when neither analytics id is configured.
+            if (signupAnalyticsEnabled()) {
+              (user as { isNewSignup?: boolean }).isNewSignup = true;
+            }
           } else if (!dbUser.emailVerified) {
             // Google has just proved who owns this inbox, and the account's
             // password was set before anyone proved that. It may belong to
@@ -131,7 +139,7 @@ export const authOptions: NextAuthOptions = {
       }
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       // Sign-in: bind the token to the account as it stands now. The email is
       // the stored one, not the provider's spelling, and the fingerprint ties
       // the session to the current password.
@@ -145,6 +153,8 @@ export const authOptions: NextAuthOptions = {
         token.email = account.email;
         token.cv = credentialFingerprint(account.password);
       }
+      // Signup pixel only. Does not change who the session is for.
+      applySignupClaim(token, user as { isNewSignup?: boolean } | undefined, trigger, session);
 
       // Every request: the account must still exist, be verified and have the
       // same email and password. Throwing here makes every session read come
@@ -174,6 +184,11 @@ export const authOptions: NextAuthOptions = {
         // everyone to sign in again.
         (session.user as { aiAssistantEnabled?: boolean }).aiAssistantEnabled =
           isAiAssistantEnabled(session.user.email);
+      }
+      // Present only until the browser has fired the signup event once.
+      // No route treats it as permission to do anything.
+      if (token.newSignup === true) {
+        session.newSignup = true;
       }
       return session;
     },

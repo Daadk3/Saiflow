@@ -95,6 +95,11 @@ export const env = createEnv({
    */
   client: {
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().startsWith("pk_").optional(),
+    // Signup analytics. Optional. Missing, empty, or a value that is not a
+    // pixel id / GA4 measurement id loads nothing: lib/analytics/config.ts
+    // ignores it, so a bad value cannot inject a script or fail boot.
+    NEXT_PUBLIC_META_PIXEL_ID: z.string().optional(),
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().optional(),
   },
 
   /**
@@ -135,6 +140,8 @@ export const env = createEnv({
     PAYPAL_SAR_PER_USD: process.env.PAYPAL_SAR_PER_USD,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
   },
 
   /**

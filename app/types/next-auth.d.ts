@@ -15,6 +15,12 @@ declare module "next-auth" {
        */
       aiAssistantEnabled?: boolean;
     } & DefaultSession["user"];
+    /**
+     * True only on the session issued when a Google account is created, and
+     * only while signup analytics is configured. The browser fires one
+     * conversion and then clears it. Not an authorization signal.
+     */
+    newSignup?: boolean;
   }
 }
 
@@ -23,5 +29,7 @@ declare module "next-auth/jwt" {
     id: string;
     /** Fingerprint of the password hash at sign-in; see lib/auth/session-guard. */
     cv?: string;
+    /** See Session.newSignup. Cleared by the browser after one event. */
+    newSignup?: boolean;
   }
 }

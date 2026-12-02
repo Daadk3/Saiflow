@@ -231,6 +231,8 @@ beforeEach(() => {
   deferred.length = 0;
   emailOutcome.ok = true;
   googleConsent.granted = false;
+  delete process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  delete process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 });
 
 /* ------------------------------------------------------------------ */
@@ -533,6 +535,87 @@ describe("Google sign-in", () => {
     assert.equal(db.users.get(owner.id)!.password, before);
     assert.equal(db.users.get(owner.id)!.termsAcceptedAt, null);
     assert.equal(db.users.get(owner.id)!.termsVersion, null);
+  });
+
+  test("a new Google account is marked once for the signup pixel, and a later update can only clear that mark", async () => {
+    process.env.NEXT_PUBLIC_META_PIXEL_ID = "123456789012345";
+    googleConsent.granted = true;
+    const { result, user } = await googleSignIn("pixel@gmail.com", true);
+    assert.equal(result, true);
+    assert.equal(user.isNewSignup, true);
+
+    const token = await authOptions.callbacks.jwt({
+      token: { email: user.email },
+      user,
+      trigger: "signIn",
+    });
+    assert.equal(token.newSignup, true);
+    assert.equal(token.id, user.id);
+
+    const session = await authOptions.callbacks.session({
+      session: { user: { email: user.email } },
+      token,
+    });
+    assert.equal(session.newSignup, true);
+
+    const cleared = await authOptions.callbacks.jwt({
+      token,
+      trigger: "update",
+      session: { clearSignup: true },
+    });
+    assert.equal(cleared.newSignup, undefined);
+    assert.equal(cleared.id, user.id, "clearing the marker leaves the session identity alone");
+    assert.equal(cleared.email, "pixel@gmail.com");
+
+    const after = await authOptions.callbacks.session({
+      session: { user: { email: user.email } },
+      token: cleared,
+    });
+    assert.equal(after.newSignup, undefined);
+  });
+
+  test("GA alone marks a new Google account; a bad pixel id, a returning login, a reclaim, and a client update do not", async () => {
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "G-AB12CD34";
+    googleConsent.granted = true;
+    const gaOnly = await googleSignIn("gaonly@gmail.com", true);
+    assert.equal(gaOnly.user.isNewSignup, true);
+
+    delete process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+    process.env.NEXT_PUBLIC_META_PIXEL_ID = "123';alert(1)";
+    const badId = await googleSignIn("badid@gmail.com", true);
+    assert.equal(badId.result, true);
+    assert.equal(badId.user.isNewSignup, undefined);
+
+    process.env.NEXT_PUBLIC_META_PIXEL_ID = "123456789012345";
+    const owner = await addUser("owner@gmail.com", "OwnerChose1", true);
+    const returning = await googleSignIn("owner@gmail.com", true);
+    assert.equal(returning.user.isNewSignup, undefined);
+    const token = await authOptions.callbacks.jwt({
+      token: { email: returning.user.email },
+      user: returning.user,
+      trigger: "signIn",
+    });
+    assert.equal(token.newSignup, undefined);
+
+    await addUser("victim2@gmail.com", "SquatterChose1", false);
+    const reclaimed = await googleSignIn("victim2@gmail.com", true);
+    assert.equal(reclaimed.result, true);
+    assert.equal(reclaimed.user.isNewSignup, undefined, "an existing row is not a new account");
+
+    const forged = await authOptions.callbacks.jwt({
+      token,
+      trigger: "update",
+      session: { newSignup: true, clearSignup: false },
+    });
+    assert.equal(forged.newSignup, undefined, "the browser cannot set the marker");
+    assert.equal(forged.id, owner.id);
+
+    const uncleared = await authOptions.callbacks.jwt({
+      token: { ...token, newSignup: true },
+      trigger: "update",
+      session: { clearSignup: "true" },
+    });
+    assert.equal(uncleared.newSignup, true, "only a boolean true clears the marker");
   });
 });
 

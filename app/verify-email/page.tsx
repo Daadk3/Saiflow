@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { trackSignUp } from "@/lib/analytics/track";
 
 /**
  * The page a verification email links to.
@@ -42,6 +43,10 @@ function VerifyEmailForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.status === "verified") {
+        // The account can be used only after this succeeds, so the conversion
+        // is here and not on the signup form. The token is single use, and
+        // trackSignUp itself will not send the event twice in this tab.
+        trackSignUp("email", token ?? "email");
         setVerified(true);
       } else {
         setError(t(ERROR_KEYS[data?.error] ?? "auth.verifyEmail.errorGeneric"));
