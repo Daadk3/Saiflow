@@ -45,6 +45,9 @@ export default function PrivacyPage() {
                 <li><strong>Communication Data:</strong> Messages you send to our support team</li>
               </ul>
               <p className="mb-3">
+                If you ask to be notified when an agent launches, we store your email and the agent&apos;s name only to tell you at launch, and you can ask us to delete it.
+              </p>
+              <p className="mb-3">
                 We also automatically collect certain information:
               </p>
               <ul className="list-disc pl-6 space-y-2">
