@@ -46,8 +46,8 @@ function post(body: unknown): Request {
 
 describe("policy version", () => {
   test("the version is the date these documents changed, and the page date comes from it", () => {
-    assert.equal(policy.POLICY_VERSION, "2026-11-24");
-    assert.equal(policy.policyUpdatedOn(), "November 24, 2026");
+    assert.equal(policy.POLICY_VERSION, "2026-12-02");
+    assert.equal(policy.policyUpdatedOn(), "December 2, 2026");
     for (const file of ["app/privacy/page.tsx", "app/terms/page.tsx"]) {
       const src = read(file);
       assert.match(src, /policyUpdatedOn\(\)/, file);
