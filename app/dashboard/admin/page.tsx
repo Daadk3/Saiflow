@@ -353,6 +353,12 @@ export default async function FounderDashboardPage() {
             >
               {t("actions.agentWaitlist")}
             </Link>
+            <Link
+              href="/dashboard/admin/payment-documents"
+              className="rounded-lg border border-gray-800 bg-[#111] px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-700 hover:text-white"
+            >
+              {t("actions.paymentDocuments")}
+            </Link>
           </nav>
         </div>
       </main>
