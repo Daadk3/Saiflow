@@ -137,6 +137,8 @@ const prismaMock = {
 const googleConsent = { granted: false };
 
 const sent: Array<{ to: string; url: string }> = [];
+/** Password-reset emails, which the forgot-password route sends through Resend directly. */
+const resetMail: Array<{ to: string; html: string }> = [];
 const emailOutcome = { ok: true };
 
 /** Work a route scheduled to run after its response; tests run it explicitly. */
@@ -185,6 +187,7 @@ let signupRoute: Mod;
 let verifyRoute: Mod;
 let resendRoute: Mod;
 let resetRoute: Mod;
+let forgotRoute: Mod;
 
 before(async () => {
   process.env.ADMIN_EMAILS = "founder@saiflow.test";
@@ -197,6 +200,18 @@ before(async () => {
         if (!emailOutcome.ok) return false;
         sent.push(msg);
         return true;
+      },
+    },
+  });
+  mock.module("resend", {
+    namedExports: {
+      Resend: class {
+        emails = {
+          send: async (msg: { to: string; html: string }) => {
+            resetMail.push({ to: msg.to, html: msg.html });
+            return { error: null };
+          },
+        };
       },
     },
   });
@@ -220,6 +235,7 @@ before(async () => {
   verifyRoute = await import("../app/api/auth/verify-email/route.ts");
   resendRoute = await import("../app/api/auth/verify-email/resend/route.ts");
   resetRoute = await import("../app/api/auth/reset-password/route.ts");
+  forgotRoute = await import("../app/api/auth/forgot-password/route.ts");
 });
 
 beforeEach(() => {
@@ -228,6 +244,7 @@ beforeEach(() => {
   db.tokens.clear();
   db.queries = 0;
   sent.length = 0;
+  resetMail.length = 0;
   deferred.length = 0;
   emailOutcome.ok = true;
   googleConsent.granted = false;
@@ -363,6 +380,34 @@ describe("verification tokens", () => {
 
     assert.equal(await verification.verifyEmailWithToken({ token: raw, password: "Secret123" }), "invalid");
     assert.equal(db.users.get(user.id)!.emailVerified, null);
+  });
+
+  test("reset links use the same origin as verification links", () => {
+    const saved = { env: process.env.VERCEL_ENV, url: process.env.VERCEL_URL, nextauth: process.env.NEXTAUTH_URL };
+    try {
+      process.env.NEXTAUTH_URL = "https://www.saiflow.io";
+
+      process.env.VERCEL_ENV = "production";
+      process.env.VERCEL_URL = "my-gumroad-prod123.vercel.app";
+      assert.equal(verification.passwordResetUrl("abc"), "https://www.saiflow.io/reset-password?token=abc");
+
+      process.env.VERCEL_ENV = "preview";
+      process.env.VERCEL_URL = "my-gumroad-abc123.vercel.app";
+      assert.equal(
+        verification.passwordResetUrl("abc"),
+        "https://my-gumroad-abc123.vercel.app/reset-password?token=abc",
+        "a Preview's reset link opens that Preview, not NEXTAUTH_URL",
+      );
+
+      delete process.env.VERCEL_ENV;
+      process.env.NEXTAUTH_URL = "http://localhost:3100/";
+      assert.equal(verification.passwordResetUrl("a b"), "http://localhost:3100/reset-password?token=a%20b");
+    } finally {
+      for (const [k, v] of [["VERCEL_ENV", saved.env], ["VERCEL_URL", saved.url], ["NEXTAUTH_URL", saved.nextauth]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
   });
 
   test("links point at a fixed origin, never at the request", () => {
@@ -873,6 +918,65 @@ describe("two links for one account (a resend race)", () => {
 });
 
 describe("password reset", () => {
+  test("a reset requested on a Preview emails a link to that Preview, and the link works there", async () => {
+    const saved = { env: process.env.VERCEL_ENV, url: process.env.VERCEL_URL, nextauth: process.env.NEXTAUTH_URL };
+    try {
+      process.env.VERCEL_ENV = "preview";
+      process.env.VERCEL_URL = "my-gumroad-abc123.vercel.app";
+      process.env.NEXTAUTH_URL = "https://www.saiflow.io";
+      const user = await addUser("reem@example.com", "OldSecret1", true);
+
+      const res = await forgotRoute.POST(post("/api/auth/forgot-password", { email: "reem@example.com" }));
+      assert.equal(res.status, 200);
+      assert.equal(resetMail.length, 1);
+      assert.equal(resetMail[0].to, "reem@example.com");
+
+      const links = [...resetMail[0].html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+      assert.ok(links.length > 0);
+      for (const link of links) {
+        assert.equal(new URL(link).origin, "https://my-gumroad-abc123.vercel.app");
+        assert.equal(new URL(link).pathname, "/reset-password");
+      }
+
+      // The token in the link is the one this deployment saved, so the reset completes here.
+      const token = tokenFromUrl(links[0]);
+      assert.equal(db.users.get(user.id)!.resetToken, token);
+      const done = await resetRoute.POST(post("/api/auth/reset-password", { token, password: "NewSecret9" }));
+      assert.equal(done.status, 200);
+      assert.equal(await bcrypt.compare("NewSecret9", db.users.get(user.id)!.password), true);
+    } finally {
+      for (const [k, v] of [["VERCEL_ENV", saved.env], ["VERCEL_URL", saved.url], ["NEXTAUTH_URL", saved.nextauth]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  test("a reset requested on production still emails the live site", async () => {
+    const saved = { env: process.env.VERCEL_ENV, url: process.env.VERCEL_URL };
+    try {
+      process.env.VERCEL_ENV = "production";
+      process.env.VERCEL_URL = "my-gumroad-prod123.vercel.app";
+      await addUser("noura@example.com", "OldSecret1", true);
+
+      const res = await forgotRoute.POST(post("/api/auth/forgot-password", { email: "noura@example.com" }));
+      assert.equal(res.status, 200);
+      const link = resetMail[0].html.match(/href="([^"]+)"/)![1];
+      assert.equal(new URL(link).origin, "https://www.saiflow.io");
+    } finally {
+      for (const [k, v] of [["VERCEL_ENV", saved.env], ["VERCEL_URL", saved.url]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  test("the forgot-password route no longer builds links from NEXTAUTH_URL", () => {
+    const src = read("app/api/auth/forgot-password/route.ts");
+    assert.doesNotMatch(src, /NEXTAUTH_URL/);
+    assert.match(src, /passwordResetUrl\(resetToken\)/);
+  });
+
   test("completing a reset verifies the address and ends the old password's sessions", async () => {
     const user = await addUser("victim@example.com", "SquatterChose1", false);
     db.users.get(user.id)!.emailVerified = new Date();
