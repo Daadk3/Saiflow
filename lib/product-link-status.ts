@@ -7,10 +7,11 @@ import type { CreatorFileStatus } from "@/lib/creator-file-status";
 /**
  * What a creator is told about their permanent product link.
  *
- * THREE STATES, NOT SEVEN. The creator does not need the moderation enum
+ * FOUR STATES, NOT SEVEN. The creator does not need the moderation enum
  * crossed with the five file-safety states; they need to know whether the link
  * they are about to paste into TikTok works yet. So: it works, it will work,
- * or it will not work as things stand.
+ * it would work except this shop's sales switch is off, or it will not work
+ * as things stand.
  *
  * PRESENTATIONAL ONLY. This decides wording. It does not decide reachability
  * and nothing may ever route an authorisation decision through it. Public
@@ -33,7 +34,7 @@ import type { CreatorFileStatus } from "@/lib/creator-file-status";
  * described as live: the public page and checkout already refuse it.
  * Omitted means the caller is looking at a product still on that list.
  */
-export type ProductLinkStatus = "live" | "reserved" | "rejected";
+export type ProductLinkStatus = "live" | "sales_off" | "reserved" | "rejected";
 
 export interface ProductLinkStatusInput {
   /** Optional because the seller payload marks it optional. */
@@ -45,12 +46,18 @@ export interface ProductLinkStatusInput {
    * rows the seller list still shows.
    */
   isActive?: boolean;
+  /**
+   * False when the shop's sales switch is off. Absent means the caller did
+   * not say, and the older wording stays. The dashboard always passes it.
+   */
+  salesEnabled?: boolean;
 }
 
 export function productLinkStatus({
   moderationStatus,
   fileSafety,
   isActive,
+  salesEnabled,
 }: ProductLinkStatusInput): ProductLinkStatus {
   // REJECTED wins over everything, including a file that passed its check.
   // A rejected product with a SAFE deliverable is the exact case where the
@@ -66,8 +73,13 @@ export function productLinkStatus({
   if (isActive === false) return "reserved";
 
   // Both halves required. Approved-but-unscanned is not public, and
-  // scanned-but-unapproved is not public either.
-  if (moderationStatus === "APPROVED" && fileSafety === "ready") return "live";
+  // scanned-but-unapproved is not public either. A shop whose sales switch
+  // is off is not a public link, even when the file passed and the listing
+  // was approved: saying "live" there would be a lie.
+  if (moderationStatus === "APPROVED" && fileSafety === "ready") {
+    if (salesEnabled === false) return "sales_off";
+    return "live";
+  }
 
   // Everything else — PENDING, undefined, or approved with a file still
   // checking, errored, blocked or absent. Reserved is the honest default: the
@@ -78,10 +90,12 @@ export function productLinkStatus({
 /** The message key, so the two surfaces cannot drift in their wording. */
 export function productLinkStatusKey(
   status: ProductLinkStatus,
-): "statusLive" | "statusReserved" | "statusRejected" {
+): "statusLive" | "statusSalesOff" | "statusReserved" | "statusRejected" {
   switch (status) {
     case "live":
       return "statusLive";
+    case "sales_off":
+      return "statusSalesOff";
     case "rejected":
       return "statusRejected";
     case "reserved":

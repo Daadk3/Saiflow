@@ -363,7 +363,8 @@ export default function ShopDashboard() {
           {shop.products && shop.products.length > 0 ? (
             <div className="grid gap-4">
               {shop.products.map((product) => {
-                const badges = sellerProductBadges(product);
+                const salesOn = shop.salesEnabled === true;
+                const badges = sellerProductBadges({ ...product, salesEnabled: salesOn });
                 return (
                 <div
                   key={product.id}
@@ -419,6 +420,11 @@ export default function ShopDashboard() {
                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                           </svg>
                           {t("readyToSell")}
+                        </span>
+                      )}
+                      {badges.includes("prepared") && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-500/10 text-gray-300 border border-gray-500/20">
+                          {t("preparedNotOnSale")}
                         </span>
                       )}
                       {badges.includes("file_state") && (
@@ -502,7 +508,7 @@ export default function ShopDashboard() {
                         This describes the LINK, which is a different subject:
                         whether the address is servable yet. */}
                     <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                      {tLink(productLinkStatusKey(productLinkStatus(product)))}
+                      {tLink(productLinkStatusKey(productLinkStatus({ ...product, salesEnabled: salesOn })))}
                     </p>
                   </div>
 

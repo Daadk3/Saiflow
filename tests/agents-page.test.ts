@@ -43,7 +43,8 @@ describe("the agents catalog", () => {
       assert.match(agent.image, /^\/agents\/\d{2}-[\w-]+\.png$/);
       assert.ok(agent.nameAr.length > 0);
       assert.ok(agent.nameEn.length > 0);
-      assert.equal(agent.actionEn === "Notify me" || agent.actionEn === "View agent", true);
+      assert.equal(agent.actionEn, "Notify me");
+      assert.equal(agent.actionAr, "أبلغني عند الإطلاق");
     }
   });
 
@@ -152,14 +153,13 @@ describe("each agent has its own page", () => {
     assert.equal(getAgent("not-an-agent"), undefined);
   });
 
-  test("View agent opens the agent page; Notify me opens the launch form", () => {
+  test("every card names its own agent on the notify form, and the title still opens the page", () => {
     assert.match(view, /href=\{href\}/);
     assert.match(view, /`\/agents\/\$\{agent\.id\}`/);
-    assert.match(view, /agent\.featured \?/);
-    // Only the featured card carries the form, and it names its own agent.
-    assert.match(view, /agent\.featured \? \([\s\S]{0,200}<AgentNotifyForm[\s\S]{0,80}agentSlug=\{agent\.id\}/);
+    assert.match(view, /<AgentNotifyForm[\s\S]{0,120}agentSlug=\{agent\.id\}/);
     assert.match(view, /locale=\{locale\}/);
     assert.equal(view.split("<AgentNotifyForm").length - 1, 1);
+    assert.equal(/checkout|stripe|price|سعر/.test(view), false);
   });
 
   test("the notify form posts the email, agent and language, and says what the email is for", () => {
@@ -182,9 +182,10 @@ describe("each agent has its own page", () => {
     assert.equal(/checkout|stripe|price|سعر|هللة|ريال|SAR/i.test(form), false);
   });
 
-  test("the agent page shows the form only for the featured agent", () => {
-    assert.match(detail, /agent\.featured \? \([\s\S]{0,200}<AgentNotifyForm[\s\S]{0,80}agentSlug=\{agent\.id\}/);
+  test("every agent page carries the notify form for its own slug", () => {
+    assert.match(detail, /<AgentNotifyForm[\s\S]{0,160}agentSlug=\{agent\.id\}/);
     assert.equal(detail.split("<AgentNotifyForm").length - 1, 1);
+    assert.equal(/agent\.featured \? \([\s\S]{0,80}<AgentNotifyForm/.test(detail), false);
   });
 
   test("the page repeats the card's facts and stays honest about status", () => {

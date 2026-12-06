@@ -138,6 +138,12 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
     mustContain: ["rateLimiters.agentWaitlist("],
     mustNotContain: ["prisma.shop", "prisma.order", "prisma.payout"],
   },
+  "GET /api/agent-kits/[slug]/download": {
+    policy: "public",
+    reason: "signed launch link for one notify-list address; 404 until the kit product is approved and its file passed",
+    mustContain: ["verifyKitDownloadToken(", "isDeliverableSafe(", "CUSTOMER_SERVICE_KIT_PRODUCT_SLUG"],
+    mustNotContain: ["prisma.product.update", "prisma.product.create", "emails.send"],
+  },
   "POST /api/checkout": {
     policy: "public",
     reason: "guest checkout, behind PRE_LAUNCH_MODE; while it is on, only a founder test (server-side session on FOUNDER_TEST_EMAILS)",

@@ -14,6 +14,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The launch download reads kits/customer-service/kit.docx from disk.
+  // Trace it into the serverless bundle so the file is present after deploy.
+  outputFileTracingIncludes: {
+    "/api/agent-kits/[slug]/download": ["./kits/customer-service/kit.docx"],
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },

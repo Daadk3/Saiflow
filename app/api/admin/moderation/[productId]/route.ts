@@ -11,6 +11,7 @@ import { isChecklistPointId } from "@/lib/review-checklist";
 import { hostedAccessReady } from "@/lib/hosted-access/validate";
 import { HOSTED_ACCESS_READY_WHERE } from "@/lib/sellable";
 import { extrasAreSafe, noUnsafeExtrasWhere, reviewedExtraKeysWhere } from "@/lib/product-deliverables";
+import { notifyCustomerServiceKitLaunch } from "@/lib/agents/kit-launch";
 
 /** Approval refused inside the transaction: the file changed after the check. */
 class NotApprovable extends Error {}
@@ -159,6 +160,16 @@ export async function POST(
     await runAfterResponse(() =>
       notifyProductModerated({ productId, action, reason: reason?.trim() || null })
     );
+
+    // Customer Service kit only: a product slug that does not match, a file
+    // that has not passed, or a repeat approval sends nothing. The list is
+    // mailed after the response, and a mail failure cannot undo the decision.
+    if (action === "APPROVED") {
+      const previousStatus = product.moderationStatus;
+      await runAfterResponse(() =>
+        notifyCustomerServiceKitLaunch({ productId, previousStatus })
+      );
+    }
 
     return NextResponse.json({
       id: updated.id,

@@ -60,6 +60,25 @@ describe("what the row shows", () => {
     assert.deepEqual(badges("APPROVED", "passed"), ["ready"]);
   });
 
+  test("the same product with the shop's sales switch off is prepared, not ready to sell", () => {
+    assert.deepEqual(
+      sellerProductBadges({ moderationStatus: "APPROVED", hasFile: true, fileState: fs("passed"), salesEnabled: false }),
+      ["prepared"],
+    );
+    assert.deepEqual(
+      sellerProductBadges({ moderationStatus: "APPROVED", hasFile: true, fileState: fs("passed"), salesEnabled: true }),
+      ["ready"],
+    );
+    assert.equal(
+      productLinkStatus({ moderationStatus: "APPROVED", fileSafety: "ready", salesEnabled: false }),
+      "sales_off",
+    );
+    assert.equal(
+      productLinkStatus({ moderationStatus: "APPROVED", fileSafety: "ready", salesEnabled: true }),
+      "live",
+    );
+  });
+
   test("rejected: the rejection, and the file only if it still needs attention", () => {
     assert.deepEqual(badges("REJECTED", "passed"), ["rejected"], "a passed file adds nothing to a rejection");
     assert.deepEqual(badges("REJECTED", "failed"), ["rejected", "file_state"]);
@@ -121,6 +140,7 @@ describe("the words, in both locales", () => {
     assert.equal(ar.fileSafety.stateFailed, "فشل فحص الملف");
     assert.equal(ar.dashboard.shop.awaitingApproval, "بانتظار اعتماد المنتج");
     assert.equal(ar.dashboard.shop.readyToSell, "جاهز للبيع");
+    assert.equal(ar.dashboard.shop.preparedNotOnSale, "جاهز، والبيع غير مفعّل");
     assert.equal(ar.moderation.rejectedBadge, "مرفوض");
     assert.equal(ar.dashboard.shop.noFile, "لا يوجد ملف");
     assert.equal(ar.fileSafety.noticeTitle, "منتجك بانتظار الاعتماد", "the blue notice above the list agrees with the badges");
@@ -133,6 +153,7 @@ describe("the words, in both locales", () => {
     assert.equal(en.fileSafety.stateFailed, "File check failed");
     assert.equal(en.dashboard.shop.awaitingApproval, "Awaiting product approval");
     assert.equal(en.dashboard.shop.readyToSell, "Ready to sell");
+    assert.equal(en.dashboard.shop.preparedNotOnSale, "Ready, sales not on");
     assert.equal(en.moderation.rejectedBadge, "Rejected");
     assert.equal(en.dashboard.shop.noFile, "No file");
     assert.equal(en.fileSafety.noticeTitle, "Your product is awaiting approval");
@@ -182,9 +203,11 @@ describe("wiring (structural: the row and the component are read as source, not 
 
   test("the row derives its badges once per product and renders each from that", () => {
     assert.match(page, /import \{ sellerProductBadges \} from "@\/lib\/seller-product-badges";/);
-    assert.match(page, /const badges = sellerProductBadges\(product\);/);
+    assert.match(page, /const badges = sellerProductBadges\(\{ \.\.\.product, salesEnabled: salesOn \}\);/);
     assert.match(page, /\{badges\.includes\("rejected"\) && \([\s\S]*?tModeration\("rejectedBadge"\)/);
     assert.match(page, /\{badges\.includes\("ready"\) && \([\s\S]*?bg-teal-500\/10 text-teal-400[\s\S]*?t\("readyToSell"\)/, "ready is green");
+    assert.match(page, /\{badges\.includes\("prepared"\) && \([\s\S]*?t\("preparedNotOnSale"\)/);
+    assert.equal(/prepared[\s\S]{0,240}readyToSell/.test(page), false, "the sales-off badge must not say ready to sell");
     assert.match(page, /\{badges\.includes\("file_state"\) && \([\s\S]*?<FileScanState[\s\S]*?value=\{product\.fileState\}[\s\S]*?onRetried=\{fetchShop\}/);
     assert.match(page, /\{badges\.includes\("awaiting_approval"\) && \([\s\S]*?bg-amber-500\/10 text-amber-400[\s\S]*?t\("awaitingApproval"\)/, "awaiting approval is amber");
     // Unchanged for file products; a hosted-access product has no file by design.
@@ -231,7 +254,8 @@ describe("wiring (structural: the row and the component are read as source, not 
   test("the link-status sentence and its precedence are untouched", () => {
     const link = read("lib/product-link-status.ts");
     assert.match(link, /if \(moderationStatus === "REJECTED"\) return "rejected";/);
-    assert.match(link, /if \(moderationStatus === "APPROVED" && fileSafety === "ready"\) return "live";/);
-    assert.match(page, /productLinkStatusKey\(productLinkStatus\(product\)\)/);
+    assert.match(link, /if \(salesEnabled === false\) return "sales_off";/);
+    assert.match(link, /return "live";/);
+    assert.match(page, /productLinkStatusKey\(productLinkStatus\(\{ \.\.\.product, salesEnabled: salesOn \}\)\)/);
   });
 });

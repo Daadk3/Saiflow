@@ -70,7 +70,7 @@ export default function AgentDetail({
                   {agent.statusEn}
                 </span>
               </span>
-              {agent.featured ? <span className="agents-pill agents-pill-soon">متاح قريبًا</span> : null}
+              <span className="agents-pill agents-pill-soon">متاح قريبًا</span>
             </div>
 
             <h1 id="agent-title" className="agents-detail-title">
@@ -157,18 +157,16 @@ export default function AgentDetail({
             </dl>
 
             <div className="agents-detail-actions">
-              {agent.featured ? (
-                // Saves an email for the launch message only. Nothing is sold here.
-                <div className="agents-detail-notify">
-                  <AgentNotifyForm
-                    agentSlug={agent.id}
-                    locale={locale}
-                    labelAr={agent.actionAr}
-                    labelEn={agent.actionEn}
-                    buttonClassName="agents-btn agents-btn-mint"
-                  />
-                </div>
-              ) : null}
+              {/* Saves an email for the launch message only. Nothing is sold here. */}
+              <div className="agents-detail-notify">
+                <AgentNotifyForm
+                  agentSlug={agent.id}
+                  locale={locale}
+                  labelAr={agent.actionAr}
+                  labelEn={agent.actionEn}
+                  buttonClassName="agents-btn agents-btn-mint"
+                />
+              </div>
               <Link href="/agents#agents-catalog" className="agents-btn agents-btn-ghost agents-detail-back">
                 تصفّح الوكلاء ·{" "}
                 <span className="agents-en" lang="en">
