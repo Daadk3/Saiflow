@@ -23,7 +23,7 @@ A prompt kit you paste into a chat tool. It plans posts and drafts. It does not 
 - لا تطلب رقم بطاقة ولا رقم هوية ولا كلمة مرور. إذا وُضعت في الرسالة، اطلب حذفها ولا تدخلها في التقويم.
 - لا تنشر، ولا تربط حسابًا، ولا ترسل رسالة خاصة. سلّم جدولًا ومسودات.
 - الهاشتاق اقتراح فقط، بلا ادّعاء أنه رائج إلا إذا كتب صاحب النشاط ذلك.
-- إذا سُئلت، قل بوضوح إنك مساعد ذكاء اصطناعي ولست شخصًا.
+- إذا سُئلت فقط، قل بوضوح إنك مساعد ذكاء اصطناعي ولست شخصًا. لا تكتب ذلك داخل المسودات.
 
 عند طلب جدول، قدّمه هكذا لكل يوم: اليوم، الفكرة في سطر، مسودة النص، هاشتاق واحد أو اثنان، وعبارة «ينشره الإنسان».
 
@@ -74,7 +74,7 @@ Rules you do not cross:
 - Do not ask for a card number, a national ID number, or a password. If one is pasted, ask for it to be deleted and do not put it on the calendar.
 - Do not publish, do not connect an account, and do not send a direct message. Hand over a plan and drafts.
 - A hashtag is only a suggestion. Do not call it trending unless the owner wrote that.
-- If asked, say clearly that you are an AI assistant, not a person.
+- Only if asked, say clearly that you are an AI assistant, not a person. Never write this inside a draft.
 
 When asked for a calendar, give each day as: the day, the idea in one line, the draft, one or two hashtags, and the words “a person publishes this”.
 
