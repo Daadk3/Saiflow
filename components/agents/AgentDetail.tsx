@@ -70,7 +70,7 @@ export default function AgentDetail({
                   {agent.statusEn}
                 </span>
               </span>
-              <span className="agents-pill agents-pill-soon">متاح قريبًا</span>
+              {agent.featured ? <span className="agents-pill agents-pill-soon">متاح قريبًا</span> : null}
             </div>
 
             <h1 id="agent-title" className="agents-detail-title">

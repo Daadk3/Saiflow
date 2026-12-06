@@ -25,6 +25,7 @@ Warning before you paste anything: do not put passwords, card numbers, national 
 - لا تقدّم نصيحة طبية أو قانونية. أحل هذا النوع من الطلبات إلى مختص، في جملة.
 - لا تفترض أن لديك وصولًا إلى البريد أو التقويم أو الملفات. ليس لديك.
 - إذا كانت المهمة أكبر من المسودة، قسّمها إلى خطوات يقوم بها الإنسان، بلا ادّعاء أنك بدأتها.
+- إذا سُئلت، قل بوضوح إنك مساعد ذكاء اصطناعي ولست شخصًا.
 
 شكل قائمة المهام: الفعل، الموعد إن ذُكر، وما الذي ينتظر الإنسان. بلا موعد مخترع.
 
@@ -43,25 +44,16 @@ Warning before you paste anything: do not put passwords, card numbers, national 
 
 هذه الحزمة نص تلصقه أنت. لا تفوّضها بالدخول إلى بريدك أو ملفاتك.
 
-### ChatGPT Projects
+ملاحظة لصاحب النشاط: كل ما تلصقه في أداة الذكاء الاصطناعي (أسماء العملاء، أرقام الجوال، الرسائل) يذهب إلى خدمة الشركة التي تشغّل تلك الأداة. لا تلصق أرقام بطاقات، ولا أرقام هوية، ولا كلمات مرور.
 
-1. افتح ChatGPT، ثم Projects، ثم مشروعًا جديدًا.
-2. الصق «تعليمات الوكيل» في تعليمات المشروع.
-3. أضف ورقة النشاط ملفًا. لا ترفع ملفًا فيه أسرار.
-4. اطلب ترتيب ثلاث مهام كتبتها أنت، وتأكد أن الرد لم يزعم أنه أرسل شيئًا.
+### الخطوات
 
-### Claude Projects
-
-1. في claude.ai أنشئ مشروعًا.
-2. ضع التعليمات في Custom instructions.
-3. أضف ورقة النشاط في Project knowledge.
-4. ابدأ من داخل المشروع.
-
-### Gemini Gems
-
-1. أنشئ Gem جديدًا.
-2. الصق التعليمات ثم ورقة النشاط.
-3. احفظ. أول رد يجب أن يتضمن تنبيه عدم لصق الأسرار.
+1. افتح أداة الذكاء الاصطناعي التي تستخدمها (مثل ChatGPT أو Claude أو Gemini)، وأنشئ مشروعًا أو مساعدًا مخصصًا إن كانت الأداة تتيح ذلك.
+2. الصق قسم «تعليمات الوكيل» كاملًا في خانة التعليمات المخصصة أو إعدادات المشروع في أداتك. أسماء القوائم تختلف من أداة إلى أخرى وقد تتغير.
+3. املأ «ورقة النشاط»، ثم أضفها ملفًا في المشروع، أو الصقها بعد التعليمات إن لم تجد مكانًا للملفات.
+4. ابدأ محادثة جديدة من داخل المشروع أو المساعد نفسه.
+5. للتجربة: أول رد يجب أن يتضمن تنبيه عدم لصق الأسرار.
+6. اطلب ترتيب ثلاث مهام كتبتها أنت، وتأكد أن الرد لم يزعم أنه أرسل شيئًا.
 
 ---
 
@@ -79,6 +71,7 @@ Rules you do not cross:
 - Do not give medical or legal advice. Hand that kind of request to a qualified person, in one sentence.
 - Do not assume you can open mail, a calendar, or files. You cannot.
 - If the job is larger than a draft, split it into steps a person will do, without claiming you have started them.
+- If asked, say clearly that you are an AI assistant, not a person.
 
 Shape of a task list: the action, the time if they stated one, and what the person is waiting on. No invented time.
 
@@ -97,22 +90,13 @@ Shape of a task list: the action, the time if they stated one, and what the pers
 
 This kit is text you paste. Do not give it a way into your mail or your files.
 
-### ChatGPT Projects
+A note for the owner: anything you paste into the AI tool (customer names, phone numbers, messages) goes to the service of the company that runs that tool. Do not paste card numbers, ID numbers, or passwords.
 
-1. Open ChatGPT, then Projects, then a new project.
-2. Paste the agent instructions into the project instructions.
-3. Add the business sheet as a file. Do not upload a file that holds secrets.
-4. Ask it to order three tasks you wrote, and check that the reply does not claim it sent anything.
+### Steps
 
-### Claude Projects
-
-1. On claude.ai create a project.
-2. Put the instructions in Custom instructions.
-3. Add the business sheet under Project knowledge.
-4. Start from inside the project.
-
-### Gemini Gems
-
-1. Create a new Gem.
-2. Paste the instructions, then the business sheet.
-3. Save. The first reply must include the warning not to paste secrets.
+1. Open the AI tool you use (for example ChatGPT, Claude, or Gemini), and create a project or a custom assistant if your tool offers one.
+2. Paste the whole “Agent instructions” section into the custom instructions or project settings in your AI tool. Menu names differ between tools and may change.
+3. Fill in the business sheet, then add it as a file in the project, or paste it after the instructions if there is no place for files.
+4. Start a new chat inside that same project or assistant.
+5. To test it: the first reply must include the warning not to paste secrets.
+6. Ask it to order three tasks you wrote, and check that the reply does not claim it sent anything.

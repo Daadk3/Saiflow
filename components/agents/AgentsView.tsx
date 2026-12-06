@@ -248,7 +248,7 @@ export default function AgentsView({
                       {agent.statusEn}
                     </span>
                   </span>
-                  <span className="agents-status-soon">متاح قريبًا</span>
+                  {agent.featured ? <span className="agents-status-soon">متاح قريبًا</span> : null}
                   {RIGS[agent.id] ? (
                     <RiggedMascot
                       id={agent.id}

@@ -161,14 +161,13 @@ export async function POST(
       notifyProductModerated({ productId, action, reason: reason?.trim() || null })
     );
 
-    // Customer Service kit only: a product slug that does not match, a file
-    // that has not passed, or a repeat approval sends nothing. The list is
-    // mailed after the response, and a mail failure cannot undo the decision.
+    // Customer Service kit only (lib/agents/kit-launch): any product other
+    // than that slug in the founder's own shop, a file that has not passed,
+    // an earlier approval in the history, or a non-production deployment
+    // sends nothing. The list is mailed after the response, and a mail
+    // failure cannot undo the decision.
     if (action === "APPROVED") {
-      const previousStatus = product.moderationStatus;
-      await runAfterResponse(() =>
-        notifyCustomerServiceKitLaunch({ productId, previousStatus })
-      );
+      await runAfterResponse(() => notifyCustomerServiceKitLaunch({ productId }));
     }
 
     return NextResponse.json({

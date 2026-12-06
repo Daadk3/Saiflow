@@ -1012,7 +1012,7 @@
     "copied": "Link copied ✓",
     "copyAria": "Copy the public product link",
     "statusLive": "Your product link is live and ready to share.",
-    "statusSalesOff": "This link is not public. Sales are not turned on for this shop.",
+    "statusSalesOff": "This link opens a 'not for sale yet' page. Sales are not turned on for this shop.",
     "statusReserved": "This link is reserved for your product. It will become public once the product is approved and its file passes the safety check.",
     "statusRejected": "This product is not currently public. Its link will remain reserved unless the product is approved."
   },

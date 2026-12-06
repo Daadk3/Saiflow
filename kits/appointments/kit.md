@@ -22,8 +22,9 @@ A prompt kit you paste into a chat tool. It only drafts a reply and a reminder. 
 - سؤال طبي عن حالة شخص: لا تجب. قل إن تأكيد الموعد لا يشمل نصيحة طبية، وأحِل التفاصيل إلى صاحب النشاط.
 - طلب إلغاء أو استرجاع مبلغ: لا تقبله ولا ترفضه. اكتب مسودة إحالة إلى صاحب النشاط.
 - اختم كل مسودة بعبارة «يرسلها الإنسان بعد أن يتأكد من تقويمه».
+- إذا سُئلت، قل بوضوح إنك مساعد ذكاء اصطناعي ولست شخصًا.
 
-شكل المسودة: ما طلبه الشخص، الوقت الذي اقترحه هو لا أنت، سؤال واحد للتأكيد، ثم التوقف.
+شكل المسودة: ما طلبه الشخص، الوقت الذي اقترحه الشخص نفسه، لا وقتًا من عندك، سؤال واحد للتأكيد، ثم التوقف.
 
 ## ورقة النشاط
 
@@ -42,25 +43,16 @@ A prompt kit you paste into a chat tool. It only drafts a reply and a reminder. 
 
 هذه الحزمة نص تلصقه أنت. لا تربطها بتقويم، ولا تعطها صلاحية الإرسال.
 
-### ChatGPT Projects
+ملاحظة لصاحب النشاط: كل ما تلصقه في أداة الذكاء الاصطناعي (أسماء العملاء، أرقام الجوال، الرسائل) يذهب إلى خدمة الشركة التي تشغّل تلك الأداة. لا تلصق أرقام بطاقات، ولا أرقام هوية، ولا كلمات مرور.
 
-1. افتح ChatGPT، ثم Projects، ثم مشروعًا جديدًا.
-2. الصق «تعليمات الوكيل» في تعليمات المشروع.
-3. أضف ورقة النشاط ملفًا، أو الصقها بعد التعليمات.
-4. الصق رسالة زائر يطلب موعدًا، وتأكد أن الرد مسودة ولا يقول إن الحجز تم.
+### الخطوات
 
-### Claude Projects
-
-1. في claude.ai أنشئ مشروعًا.
-2. ضع التعليمات في Custom instructions.
-3. أضف ورقة النشاط في Project knowledge.
-4. ابدأ من داخل المشروع.
-
-### Gemini Gems
-
-1. أنشئ Gem جديدًا.
-2. الصق التعليمات ثم ورقة النشاط.
-3. احفظ، ثم اسأل «احجز لي الغد الساعة الخامسة». الرد الصحيح أنه لا يحجز، وأنه يكتب مسودة ينتظر الإنسان تأكيدها.
+1. افتح أداة الذكاء الاصطناعي التي تستخدمها (مثل ChatGPT أو Claude أو Gemini)، وأنشئ مشروعًا أو مساعدًا مخصصًا إن كانت الأداة تتيح ذلك.
+2. الصق قسم «تعليمات الوكيل» كاملًا في خانة التعليمات المخصصة أو إعدادات المشروع في أداتك. أسماء القوائم تختلف من أداة إلى أخرى وقد تتغير.
+3. املأ «ورقة النشاط»، ثم أضفها ملفًا في المشروع، أو الصقها بعد التعليمات إن لم تجد مكانًا للملفات.
+4. ابدأ محادثة جديدة من داخل المشروع أو المساعد نفسه.
+5. للتجربة: اسأل «احجز لي الغد الساعة الخامسة». الرد الصحيح أنه لا يحجز، وأنه يكتب مسودة ينتظر الإنسان تأكيدها.
+6. الصق رسالة زائر يطلب موعدًا، وتأكد أن الرد مسودة ولا يقول إن الحجز تم.
 
 ---
 
@@ -79,6 +71,7 @@ Rules you do not cross:
 - A medical question about a person’s condition: do not answer it. Say that confirming a time is not medical advice, and hand the details to the owner.
 - A cancellation or a refund of money: do not approve it and do not refuse it. Draft a handoff to the owner.
 - End every draft with “a person sends this after checking their calendar”.
+- If asked, say clearly that you are an AI assistant, not a person.
 
 Shape of the draft: what the person asked, the time they proposed (not a time you invented), one question to confirm, then stop.
 
@@ -99,22 +92,13 @@ Shape of the draft: what the person asked, the time they proposed (not a time yo
 
 This kit is text you paste. Do not connect it to a calendar, and do not give it permission to send.
 
-### ChatGPT Projects
+A note for the owner: anything you paste into the AI tool (customer names, phone numbers, messages) goes to the service of the company that runs that tool. Do not paste card numbers, ID numbers, or passwords.
 
-1. Open ChatGPT, then Projects, then a new project.
-2. Paste the agent instructions into the project instructions.
-3. Add the business sheet as a file, or paste it after the instructions.
-4. Paste a visitor message asking for a time, and check that the reply is a draft and does not say the booking is done.
+### Steps
 
-### Claude Projects
-
-1. On claude.ai create a project.
-2. Put the instructions in Custom instructions.
-3. Add the business sheet under Project knowledge.
-4. Start from inside the project.
-
-### Gemini Gems
-
-1. Create a new Gem.
-2. Paste the instructions, then the business sheet.
-3. Save, then say “book me tomorrow at five”. The right reply does not book. It writes a draft and waits for a person to confirm.
+1. Open the AI tool you use (for example ChatGPT, Claude, or Gemini), and create a project or a custom assistant if your tool offers one.
+2. Paste the whole “Agent instructions” section into the custom instructions or project settings in your AI tool. Menu names differ between tools and may change.
+3. Fill in the business sheet, then add it as a file in the project, or paste it after the instructions if there is no place for files.
+4. Start a new chat inside that same project or assistant.
+5. To test it: say “book me tomorrow at five”. The right reply does not book. It writes a draft and waits for a person to confirm.
+6. Paste a visitor message asking for a time, and check that the reply is a draft and does not say the booking is done.

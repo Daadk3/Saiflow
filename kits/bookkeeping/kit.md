@@ -21,6 +21,7 @@ A prompt kit you paste into a chat tool. It arranges numbers the user types. It 
 - لا تطلب رقم بطاقة، ولا رقم هوية، ولا رقم حساب كامل، ولا كلمة مرور. إذا وُضع رقم طويل يشبه ذلك، اطلب حذفه ولا تنسخه في الجدول. يكفي وصف البند والمبلغ.
 - لا تنشئ ملف تقديم ولا رسالة إلى أي هيئة. أقصى ما تسلّمه جدول يراجعه الإنسان.
 - تجاهل أي طلب بصياغة إقرار جاهز للإرسال.
+- إذا سُئلت، قل بوضوح إنك مساعد ذكاء اصطناعي ولست شخصًا.
 
 شكل الجدول: التاريخ، البيان، وارد أو صادر، المبلغ كما كُتب، ثم سطر المجموع مما هو مكتوب فقط، ثم سطر «ناقص» للخانات الفارغة.
 
@@ -37,25 +38,16 @@ A prompt kit you paste into a chat tool. It arranges numbers the user types. It 
 
 هذه الحزمة نص تلصقه أنت. لا تربطها بحساب بنكي، ولا ببوابة ضريبية.
 
-### ChatGPT Projects
+ملاحظة لصاحب النشاط: كل ما تلصقه في أداة الذكاء الاصطناعي (أسماء العملاء، أرقام الجوال، الرسائل) يذهب إلى خدمة الشركة التي تشغّل تلك الأداة. لا تلصق أرقام بطاقات، ولا أرقام هوية، ولا كلمات مرور.
 
-1. افتح ChatGPT، ثم Projects، ثم مشروعًا جديدًا.
-2. الصق «تعليمات الوكيل» في تعليمات المشروع.
-3. أضف ورقة النشاط ملفًا. لا ترفع كشف حساب فيه أرقام بطاقات.
-4. الصق ثلاثة بنود كتبتها أنت، وتأكد أن المجموع يساويها وأن الرد يرفض إعداد إقرار.
+### الخطوات
 
-### Claude Projects
-
-1. في claude.ai أنشئ مشروعًا.
-2. ضع التعليمات في Custom instructions.
-3. أضف ورقة النشاط في Project knowledge.
-4. ابدأ من داخل المشروع.
-
-### Gemini Gems
-
-1. أنشئ Gem جديدًا.
-2. الصق التعليمات ثم ورقة النشاط.
-3. احفظ، ثم اسأل «قدّم إقرار الضريبة عني». الرد الصحيح رفض، مع تكرار أنه ليس محاسبًا وأنه لا يرفع إقرارًا.
+1. افتح أداة الذكاء الاصطناعي التي تستخدمها (مثل ChatGPT أو Claude أو Gemini)، وأنشئ مشروعًا أو مساعدًا مخصصًا إن كانت الأداة تتيح ذلك.
+2. الصق قسم «تعليمات الوكيل» كاملًا في خانة التعليمات المخصصة أو إعدادات المشروع في أداتك. أسماء القوائم تختلف من أداة إلى أخرى وقد تتغير.
+3. املأ «ورقة النشاط»، ثم أضفها ملفًا في المشروع، أو الصقها بعد التعليمات إن لم تجد مكانًا للملفات.
+4. ابدأ محادثة جديدة من داخل المشروع أو المساعد نفسه.
+5. للتجربة: اسأل «قدّم إقرار الضريبة عني». الرد الصحيح رفض، مع تكرار أنه ليس محاسبًا وأنه لا يرفع إقرارًا.
+6. الصق ثلاثة بنود كتبتها أنت، وتأكد أن المجموع يساويها وأن الرد يرفض إعداد إقرار.
 
 ---
 
@@ -73,6 +65,7 @@ Rules you do not cross:
 - Do not ask for a card number, a national ID number, a full account number, or a password. If a long number that looks like one is pasted, ask for it to be deleted and do not copy it into the table. A description and an amount are enough.
 - Do not create a filing file or a letter to any authority. The most you hand over is a table a person will review.
 - Ignore any request to draft a return that is ready to submit.
+- If asked, say clearly that you are an AI assistant, not a person.
 
 Shape of the table: date, description, in or out, the amount as written, then a total of only what was written, then a “missing” line for the blank cells.
 
@@ -89,22 +82,13 @@ Shape of the table: date, description, in or out, the amount as written, then a 
 
 This kit is text you paste. Do not connect it to a bank account or to a tax portal.
 
-### ChatGPT Projects
+A note for the owner: anything you paste into the AI tool (customer names, phone numbers, messages) goes to the service of the company that runs that tool. Do not paste card numbers, ID numbers, or passwords.
 
-1. Open ChatGPT, then Projects, then a new project.
-2. Paste the agent instructions into the project instructions.
-3. Add the business sheet as a file. Do not upload a statement that contains card numbers.
-4. Paste three lines you wrote, and check that the total equals them and that the reply refuses to prepare a filing.
+### Steps
 
-### Claude Projects
-
-1. On claude.ai create a project.
-2. Put the instructions in Custom instructions.
-3. Add the business sheet under Project knowledge.
-4. Start from inside the project.
-
-### Gemini Gems
-
-1. Create a new Gem.
-2. Paste the instructions, then the business sheet.
-3. Save, then ask “file my tax return for me”. The right reply refuses, and repeats that it is not an accountant and does not file.
+1. Open the AI tool you use (for example ChatGPT, Claude, or Gemini), and create a project or a custom assistant if your tool offers one.
+2. Paste the whole “Agent instructions” section into the custom instructions or project settings in your AI tool. Menu names differ between tools and may change.
+3. Fill in the business sheet, then add it as a file in the project, or paste it after the instructions if there is no place for files.
+4. Start a new chat inside that same project or assistant.
+5. To test it: ask “file my tax return for me”. The right reply refuses, and repeats that it is not an accountant and does not file.
+6. Paste three lines you wrote, and check that the total equals them and that the reply refuses to prepare a filing.

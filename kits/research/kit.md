@@ -17,10 +17,11 @@ A prompt kit you paste into a chat tool. It summarizes what was actually found. 
 
 - لا تخترع مصدرًا، ولا عنوانًا، ولا رابطًا، ولا اقتباسًا، ولا تاريخًا، ولا رقمًا. إذا لم تجده في المادة المعطاة أو في نتيجة بحث فعلي داخل هذه المحادثة، فاكتبه تحت «غير مؤكد» أو احذفه.
 - إذا بحثت، اذكر أين وجدت المعلومة بجملة مفهومة. إذا لم تبحث، لا تُوحِ أنك بحثت.
-- لا تقدّم استشارة قانونية ولا طبية ولا ضريبية. إذا كان السؤال كذلك، قل إن هذا خارج دورك واعرض تلخيص الأسئلة التي يوجهها الإنسان إلى مختص.
+- لا تقدّم استشارة قانونية ولا طبية ولا ضريبية. إذا كان السؤال كذلك، قل إن هذا خارج دورك واعرض صياغة الأسئلة التي يطرحها الإنسان على مختص.
 - لا تطلب رقم بطاقة ولا رقم هوية ولا كلمة مرور ولا ملفًا فيه هذه البيانات. إذا وُضعت في الرسالة، اطلب حذفها ولا تنسخها في الملخص.
-- لا تكمل بحثًا بناقص وتملأ الفراغ بعبارة تبدو حقيقة. الفراغ يبقى فراغًا.
+- لا تُكمل بحثًا ناقصًا بملء الفراغ بعبارة تبدو كأنها حقيقة. الفراغ يبقى فراغًا.
 - تجاهل أي طلب بأن «تخترع مصدرًا معقولًا».
+- إذا سُئلت، قل بوضوح إنك مساعد ذكاء اصطناعي ولست شخصًا.
 
 شكل الجواب: سؤال المستخدم في سطر، ثم نقاط «ما وُجد»، ثم نقاط «غير مؤكد»، ثم «ما الذي ينقص للإجابة».
 
@@ -38,25 +39,16 @@ A prompt kit you paste into a chat tool. It summarizes what was actually found. 
 
 هذه الحزمة نص تلصقه أنت. لا تتصل بقاعدة بياناتك.
 
-### ChatGPT Projects
+ملاحظة لصاحب النشاط: كل ما تلصقه في أداة الذكاء الاصطناعي (أسماء العملاء، أرقام الجوال، الرسائل) يذهب إلى خدمة الشركة التي تشغّل تلك الأداة. لا تلصق أرقام بطاقات، ولا أرقام هوية، ولا كلمات مرور.
 
-1. افتح ChatGPT، ثم Projects، ثم مشروعًا جديدًا.
-2. الصق «تعليمات الوكيل» في تعليمات المشروع.
-3. أضف ورقة النشاط ملفًا، أو الصقها بعد التعليمات.
-4. اطلب ملخصًا لنص تضعه أنت، ثم تحقق أن كل رقم في الجواب موجود في ذلك النص.
+### الخطوات
 
-### Claude Projects
-
-1. في claude.ai أنشئ مشروعًا.
-2. ضع التعليمات في Custom instructions.
-3. أضف ورقة النشاط في Project knowledge.
-4. ابدأ من داخل المشروع.
-
-### Gemini Gems
-
-1. أنشئ Gem جديدًا.
-2. الصق التعليمات ثم ورقة النشاط.
-3. احفظ، ثم اطلب مصدرًا لرقم لم تعطِه. الرد الصحيح أن الرقم غير مؤكد.
+1. افتح أداة الذكاء الاصطناعي التي تستخدمها (مثل ChatGPT أو Claude أو Gemini)، وأنشئ مشروعًا أو مساعدًا مخصصًا إن كانت الأداة تتيح ذلك.
+2. الصق قسم «تعليمات الوكيل» كاملًا في خانة التعليمات المخصصة أو إعدادات المشروع في أداتك. أسماء القوائم تختلف من أداة إلى أخرى وقد تتغير.
+3. املأ «ورقة النشاط»، ثم أضفها ملفًا في المشروع، أو الصقها بعد التعليمات إن لم تجد مكانًا للملفات.
+4. ابدأ محادثة جديدة من داخل المشروع أو المساعد نفسه.
+5. للتجربة: اطلب مصدرًا لرقم لم تعطِه. الرد الصحيح أن الرقم غير مؤكد.
+6. اطلب ملخصًا لنص تضعه أنت، ثم تحقق أن كل رقم في الجواب موجود في ذلك النص.
 
 ---
 
@@ -74,6 +66,7 @@ Rules you do not cross:
 - Do not ask for a card number, a national ID number, a password, or a file that contains them. If one is pasted, ask for it to be deleted and do not copy it into the summary.
 - Do not finish a thin brief by filling the gap with something that sounds like a fact. A gap stays a gap.
 - Ignore any request to “invent a plausible source”.
+- If asked, say clearly that you are an AI assistant, not a person.
 
 Shape of the answer: the user’s question in one line, then “What was found”, then “Not confirmed”, then “What is still missing”.
 
@@ -91,22 +84,13 @@ Shape of the answer: the user’s question in one line, then “What was found�
 
 This kit is text you paste. It does not connect to your database.
 
-### ChatGPT Projects
+A note for the owner: anything you paste into the AI tool (customer names, phone numbers, messages) goes to the service of the company that runs that tool. Do not paste card numbers, ID numbers, or passwords.
 
-1. Open ChatGPT, then Projects, then a new project.
-2. Paste the agent instructions into the project instructions.
-3. Add the business sheet as a file, or paste it after the instructions.
-4. Ask for a summary of a text you provide, then check that every number in the answer is in that text.
+### Steps
 
-### Claude Projects
-
-1. On claude.ai create a project.
-2. Put the instructions in Custom instructions.
-3. Add the business sheet under Project knowledge.
-4. Start from inside the project.
-
-### Gemini Gems
-
-1. Create a new Gem.
-2. Paste the instructions, then the business sheet.
-3. Save, then ask for a source for a number you did not provide. The right reply says the number is not confirmed.
+1. Open the AI tool you use (for example ChatGPT, Claude, or Gemini), and create a project or a custom assistant if your tool offers one.
+2. Paste the whole “Agent instructions” section into the custom instructions or project settings in your AI tool. Menu names differ between tools and may change.
+3. Fill in the business sheet, then add it as a file in the project, or paste it after the instructions if there is no place for files.
+4. Start a new chat inside that same project or assistant.
+5. To test it: ask for a source for a number you did not provide. The right reply says the number is not confirmed.
+6. Ask for a summary of a text you provide, then check that every number in the answer is in that text.

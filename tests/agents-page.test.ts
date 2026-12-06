@@ -48,6 +48,21 @@ describe("the agents catalog", () => {
     }
   });
 
+  test("only Customer Service is coming soon; the other seven stay planned", () => {
+    for (const agent of AGENTS.slice(1)) {
+      assert.equal(agent.statusAr, "ضمن الخطة", agent.id);
+      assert.equal(agent.statusEn, "Planned", agent.id);
+    }
+    for (const file of ["components/agents/AgentsView.tsx", "components/agents/AgentDetail.tsx"]) {
+      const source = read(file);
+      // Every "متاح قريبًا" pill sits behind agent.featured.
+      const pills = source.match(/<span className="agents-(?:status-soon|pill agents-pill-soon)">متاح قريبًا<\/span>/g) ?? [];
+      const gated = source.match(/agent\.featured \? <span className="agents-(?:status-soon|pill agents-pill-soon)">متاح قريبًا<\/span> : null/g) ?? [];
+      assert.equal(pills.length, 1, file);
+      assert.equal(gated.length, 1, file);
+    }
+  });
+
   test("ships every mascot used by the page", () => {
     for (const file of MASCOTS) {
       assert.ok(existsSync(resolve(ROOT, "public/agents", file)), file);
