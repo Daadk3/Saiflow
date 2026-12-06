@@ -292,26 +292,14 @@ export default function AgentsView({
                       </span>
                     </span>
                   </div>
-                  {agent.featured ? (
-                    // Saves an email for the launch message only. Nothing is sold here.
-                    <AgentNotifyForm
-                      agentSlug={agent.id}
-                      locale={locale}
-                      labelAr={agent.actionAr}
-                      labelEn={agent.actionEn}
-                      buttonClassName="agents-card-btn"
-                    />
-                  ) : (
-                    <Link href={href} className="agents-card-btn">
-                      {agent.actionAr}
-                      <span className="agents-card-btn-en">
-                        {" · "}
-                        <span className="agents-en" lang="en">
-                          {agent.actionEn}
-                        </span>
-                      </span>
-                    </Link>
-                  )}
+                  {/* Saves an email for the launch message only. Nothing is sold here. */}
+                  <AgentNotifyForm
+                    agentSlug={agent.id}
+                    locale={locale}
+                    labelAr={agent.actionAr}
+                    labelEn={agent.actionEn}
+                    buttonClassName="agents-card-btn"
+                  />
                 </div>
               </article>
             );
