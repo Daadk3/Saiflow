@@ -8,8 +8,11 @@
  *
  * A message goes out only when all of these hold:
  * - the approved product's slug is CUSTOMER_SERVICE_KIT_PRODUCT_SLUG, and it
- *   belongs to the founder's own shop (KIT_LAUNCH_SHOP_SLUG). Product slugs
- *   are unique per shop only, so the same slug in any other shop does nothing;
+ *   belongs to the founder's own shop: the shop's slug is KIT_LAUNCH_SHOP_SLUG
+ *   AND its id equals the KIT_LAUNCH_SHOP_ID env var. A slug can be renamed
+ *   or taken over; the id cannot. If the env var is unset, nothing is sent;
+ * - the shop's sales switch (Shop.salesEnabled) is on, so the link leads to a
+ *   page where the kit can actually be bought;
  * - the product is approved and active, and its file passed the safety check;
  * - the moderation history holds exactly one APPROVED entry (the one just
  *   written). A product that was approved before, then edited and approved
@@ -38,6 +41,12 @@ import type { NotificationMessage, NotifyOutcome } from "@/lib/notify";
  */
 export const KIT_LAUNCH_SHOP_SLUG = NEUTRAL_SHOP_SLUG;
 
+/**
+ * Env var holding the founder shop's id (Shop.id). Required on top of the
+ * slug check. Unset or empty means the launch mail never goes out.
+ */
+export const KIT_LAUNCH_SHOP_ID_ENV = "KIT_LAUNCH_SHOP_ID";
+
 /** The only product slug, inside KIT_LAUNCH_SHOP_SLUG, that launches the kit. */
 export const CUSTOMER_SERVICE_KIT_PRODUCT_SLUG = "agent-kit-customer-service";
 
@@ -56,6 +65,8 @@ export type KitLaunchResult =
       reason:
         | "nothing_to_send"
         | "wrong_shop"
+        | "shop_id_unset"
+        | "sales_off"
         | "already_launched"
         | "file_not_ready"
         | "no_recipients"
@@ -118,7 +129,7 @@ export async function notifyCustomerServiceKitLaunch(
         fileKey: true,
         fileScanStatus: true,
         fileScanKey: true,
-        shop: { select: { slug: true, isActive: true } },
+        shop: { select: { id: true, slug: true, isActive: true, salesEnabled: true } },
       },
     });
     if (
@@ -129,8 +140,22 @@ export async function notifyCustomerServiceKitLaunch(
     ) {
       return { ok: false, reason: "nothing_to_send" };
     }
-    if (!product.shop || product.shop.slug !== KIT_LAUNCH_SHOP_SLUG || product.shop.isActive === false) {
+    const launchShopId = process.env[KIT_LAUNCH_SHOP_ID_ENV]?.trim();
+    if (!launchShopId) {
+      console.warn(`[agent-kit] kit launch skipped: ${KIT_LAUNCH_SHOP_ID_ENV} is not set`);
+      return { ok: false, reason: "shop_id_unset" };
+    }
+    if (
+      !product.shop ||
+      product.shop.slug !== KIT_LAUNCH_SHOP_SLUG ||
+      product.shop.id !== launchShopId ||
+      product.shop.isActive === false
+    ) {
       return { ok: false, reason: "wrong_shop" };
+    }
+    if (product.shop.salesEnabled !== true) {
+      console.log("[agent-kit] kit launch skipped: sales not enabled");
+      return { ok: false, reason: "sales_off" };
     }
     if (!isDeliverableSafe(product)) return { ok: false, reason: "file_not_ready" };
 
