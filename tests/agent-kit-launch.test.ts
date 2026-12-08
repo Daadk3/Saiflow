@@ -5,6 +5,9 @@
  * called):
  * - sends only for agent-kit-customer-service in the founder's own shop;
  * - the same product slug in any other shop sends nothing;
+ * - the right slug on a shop whose id is not KIT_LAUNCH_SHOP_ID sends nothing;
+ * - KIT_LAUNCH_SHOP_ID unset sends nothing and logs a warning;
+ * - a shop with sales switched off sends nothing;
  * - a second approval (an earlier APPROVED row in the history) sends nothing;
  * - outside production it sends nothing and only logs;
  * - one recipient per message, with a pause between messages;
@@ -29,7 +32,7 @@ type ProductRow = {
   fileKey: string | null;
   fileScanStatus: string;
   fileScanKey: string | null;
-  shop: { slug: string; isActive: boolean } | null;
+  shop: { id: string; slug: string; isActive: boolean; salesEnabled: boolean } | null;
 };
 type Message = { to: string[]; link: { url: string } | null; subject: string; lines: unknown[]; heading: unknown };
 
@@ -61,6 +64,9 @@ const prisma = {
 
 let launch: typeof import("@/lib/agents/kit-launch");
 const ORIGINAL_ENV = process.env.VERCEL_ENV;
+const ORIGINAL_SHOP_ID = process.env.KIT_LAUNCH_SHOP_ID;
+const FOUNDER_SHOP_ID = "shop_founder";
+const founderShop = { id: FOUNDER_SHOP_ID, slug: "sahab-store", isActive: true, salesEnabled: true };
 
 before(async () => {
   mock.module("@/lib/prisma", { namedExports: { prisma } });
@@ -84,6 +90,8 @@ before(async () => {
 after(() => {
   if (ORIGINAL_ENV === undefined) delete process.env.VERCEL_ENV;
   else process.env.VERCEL_ENV = ORIGINAL_ENV;
+  if (ORIGINAL_SHOP_ID === undefined) delete process.env.KIT_LAUNCH_SHOP_ID;
+  else process.env.KIT_LAUNCH_SHOP_ID = ORIGINAL_SHOP_ID;
 });
 
 function kitProduct(overrides: Partial<ProductRow> = {}): ProductRow {
@@ -95,13 +103,14 @@ function kitProduct(overrides: Partial<ProductRow> = {}): ProductRow {
     fileKey: "file_1",
     fileScanStatus: "SAFE",
     fileScanKey: "file_1",
-    shop: { slug: "sahab-store", isActive: true },
+    shop: { ...founderShop },
     ...overrides,
   };
 }
 
 beforeEach(() => {
   process.env.VERCEL_ENV = "production";
+  process.env.KIT_LAUNCH_SHOP_ID = FOUNDER_SHOP_ID;
   state.products = [kitProduct()];
   state.approvals = new Map([["prod_kit", 1]]);
   state.waitlist = [
@@ -134,7 +143,7 @@ describe("who can trigger the launch mail", () => {
   });
 
   test("the same product slug in another shop sends nothing", async () => {
-    state.products = [kitProduct({ id: "prod_other", shop: { slug: "someone-else", isActive: true } })];
+    state.products = [kitProduct({ id: "prod_other", shop: { ...founderShop, id: "shop_other", slug: "someone-else" } })];
     state.approvals = new Map([["prod_other", 1]]);
     const result = await run("prod_other");
     assert.deepEqual(result, { ok: false, reason: "wrong_shop" });
@@ -142,9 +151,51 @@ describe("who can trigger the launch mail", () => {
   });
 
   test("the founder's old slug, now free for others, sends nothing", async () => {
-    state.products = [kitProduct({ shop: { slug: "daad-s-store", isActive: true } })];
+    state.products = [kitProduct({ shop: { ...founderShop, slug: "daad-s-store" } })];
     assert.deepEqual(await run(), { ok: false, reason: "wrong_shop" });
     assert.equal(state.sendCalls, 0);
+  });
+
+  test("same slug but a different shop id sends nothing", async () => {
+    // Another shop renamed to the founder's slug: right slug, wrong id.
+    state.products = [kitProduct({ id: "prod_taken", shop: { ...founderShop, id: "shop_impostor" } })];
+    state.approvals = new Map([["prod_taken", 1]]);
+    assert.deepEqual(await run("prod_taken"), { ok: false, reason: "wrong_shop" });
+    assert.equal(state.sendCalls, 0);
+  });
+
+  for (const value of [undefined, "", "   "]) {
+    test(`missing env var (KIT_LAUNCH_SHOP_ID=${JSON.stringify(value)}) sends nothing and warns`, async () => {
+      if (value === undefined) delete process.env.KIT_LAUNCH_SHOP_ID;
+      else process.env.KIT_LAUNCH_SHOP_ID = value;
+      const warnings: string[] = [];
+      const warn = mock.method(console, "warn", (line: string) => warnings.push(String(line)));
+      let result;
+      try {
+        result = await run();
+      } finally {
+        warn.mock.restore();
+      }
+      assert.deepEqual(result, { ok: false, reason: "shop_id_unset" });
+      assert.equal(state.sendCalls, 0);
+      assert.ok(warnings.some((line) => line.includes("KIT_LAUNCH_SHOP_ID")));
+      assert.equal(warnings.some((line) => line.includes("@")), false);
+    });
+  }
+
+  test("sales off sends nothing", async () => {
+    state.products = [kitProduct({ shop: { ...founderShop, salesEnabled: false } })];
+    const logs: string[] = [];
+    const log = mock.method(console, "log", (line: string) => logs.push(String(line)));
+    let result;
+    try {
+      result = await run();
+    } finally {
+      log.mock.restore();
+    }
+    assert.deepEqual(result, { ok: false, reason: "sales_off" });
+    assert.equal(state.sendCalls, 0);
+    assert.ok(logs.some((line) => line.includes("kit launch skipped: sales not enabled")));
   });
 
   test("another product in the founder's shop sends nothing", async () => {
