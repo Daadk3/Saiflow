@@ -283,6 +283,7 @@
       "viewPublicShop": "View public shop",
       "editShop": "Edit shop",
       "payouts": "Payouts",
+      "paymentDocuments": "Payment gateway documents",
       "totalProducts": "Total products",
       "totalSales": "Total sales",
       "totalRevenue": "Total revenue",
@@ -1256,7 +1257,8 @@
       "sales": "Sales",
       "stores": "Stores",
       "buyerReviews": "Buyer reviews",
-      "agentWaitlist": "Agent launch list"
+      "agentWaitlist": "Agent launch list",
+      "paymentDocuments": "Payment gateway documents"
     },
     "agentWaitlist": {
       "title": "Agent launch list",
@@ -1270,6 +1272,41 @@
       "date": "Date",
       "arabic": "Arabic",
       "english": "English",
+      "pages": "Pages",
+      "newer": "← Newer",
+      "older": "Older →",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "paymentDocuments": {
+      "title": "Payment gateway documents",
+      "subtitle": "Each store's status. Files open from here only, through a short-lived link, and are never emailed. Every open is logged.",
+      "all": "All",
+      "count": "{count, plural, =0 {No stores} one {# store} other {# stores}}",
+      "empty": "No stores with this status.",
+      "store": "Store",
+      "status": "Status",
+      "updated": "Last update",
+      "view": "View",
+      "statuses": {
+        "SUBMITTED": "Submitted",
+        "NO_SAUDI_DOCUMENTS": "No Saudi documents",
+        "NOT_STARTED": "Not started"
+      },
+      "back": "Payment gateway documents",
+      "files": "Documents",
+      "noFiles": "No files.",
+      "website": "Website or social pages",
+      "address": "National address",
+      "submittedOn": "Last sent: {date}",
+      "accessLog": "Document access log",
+      "accessEmpty": "No document has been opened yet.",
+      "who": "Opened by",
+      "document": "Document",
+      "when": "When",
+      "roles": {
+        "OWNER": "Store owner",
+        "ADMIN": "Admin"
+      },
       "pages": "Pages",
       "newer": "← Newer",
       "older": "Older →",
@@ -1427,6 +1464,54 @@
       "INVALID_OUTPUT": "The response wasn't usable. Try generating again."
     },
     "titleUnchanged": "Your title was already strong — no change suggested"
+  },
+  "paymentDocuments": {
+    "title": "Payment gateway documents",
+    "back": "Back to store",
+    "private": "Private page: only the store owner and SaiFlow's admin can open these files.",
+    "loading": "Loading…",
+    "loadFailed": "This page could not load. Refresh and try again.",
+    "question": "Do you have Saudi documents? (A Saudi bank account / Saudi IBAN, and a Saudi commercial registration or Saudi freelance document)",
+    "yes": "Yes",
+    "no": "No",
+    "later": "This option will be turned on for you later.",
+    "changeAnswer": "I have Saudi documents now",
+    "feeNote": "This service will have a fee. The fee amount has not been set yet, and you can decline the fee later if it doesn't suit you.",
+    "formIntro": "Send the documents below. Accepted files: PDF, JPG or PNG, up to 8 MB each.",
+    "kinds": {
+      "OWNER_NATIONAL_ID": "National ID of the business owner",
+      "BUSINESS_REGISTRATION": "Commercial registration or freelance document",
+      "IBAN_CERTIFICATE": "IBAN certificate (the bank account must be linked to the commercial registration or freelance document)",
+      "VAT_CERTIFICATE": "VAT certificate, if you have one",
+      "ADDRESS_PROOF": "Proof of address"
+    },
+    "websiteLabel": "Website or social media pages of the business",
+    "addressLabel": "National address",
+    "optional": "Optional",
+    "uploaded": "Uploaded: {name}",
+    "keepCurrent": "Your current file is saved. Upload a new one only if you want to replace it.",
+    "uploadFailed": "The file could not be uploaded. Please try again.",
+    "submit": "Send documents",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "submittedTitle": "We received your documents",
+    "submittedOn": "Last sent: {date}",
+    "update": "Update documents",
+    "open": "Open",
+    "scan": {
+      "checking": "Being checked",
+      "ready": "Checked",
+      "failed": "Did not pass the check. Upload another file."
+    },
+    "errors": {
+      "missing": "Upload every required document.",
+      "website": "Enter the website or social pages (3 to 500 characters).",
+      "address": "Enter the national address (3 to 300 characters).",
+      "files": "One of the files is not valid. Upload it again.",
+      "alreadySubmitted": "Your documents were already sent.",
+      "tooMany": "Too many attempts. Try again in a little while.",
+      "generic": "Something went wrong. Please try again."
+    }
   },
   "payouts": {
     "heading": "Payouts",
