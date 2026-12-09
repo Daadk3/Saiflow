@@ -1,9 +1,12 @@
 /**
- * Customer Service kit launch mail (lib/agents/kit-launch).
+ * Agent kit launch mail (lib/agents/kit-launch), one per kit.
  *
  * Behaviour, against a Prisma stand-in and a mocked mailer (Resend is never
- * called):
- * - sends only for agent-kit-customer-service in the founder's own shop;
+ * called). The guard tests run against agent-kit-customer-service, then the
+ * "all eight kits" block repeats the guards for every kit slug:
+ * - sends only for one of the eight kit slugs in the founder's own shop,
+ *   and only to that agent's own notify list;
+ * - a slug outside the eight sends nothing;
  * - the same product slug in any other shop sends nothing;
  * - the right slug on a shop whose id is not KIT_LAUNCH_SHOP_ID sends nothing;
  * - KIT_LAUNCH_SHOP_ID unset sends nothing and logs a warning;
@@ -20,6 +23,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AGENTS } from "@/components/agents/agents-data";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => readFileSync(resolve(ROOT, p), "utf8");
@@ -125,12 +129,28 @@ beforeEach(() => {
   state.sendCalls = 0;
 });
 
-const run = (productId = "prod_kit", pauseMs = 0) => launch.notifyCustomerServiceKitLaunch({ productId }, { pauseMs });
+const run = (productId = "prod_kit", pauseMs = 0) => launch.notifyAgentKitLaunch({ productId }, { pauseMs });
+
+const EIGHT: Record<string, string> = {
+  "customer-service": "agent-kit-customer-service",
+  "content-writer": "agent-kit-content-writer",
+  sales: "agent-kit-sales",
+  bookkeeping: "agent-kit-bookkeeping",
+  "social-media": "agent-kit-social-media",
+  appointments: "agent-kit-appointments",
+  research: "agent-kit-research",
+  "personal-assistant": "agent-kit-personal-assistant",
+};
 
 describe("who can trigger the launch mail", () => {
   test("the shop constant is the founder's own shop", () => {
     assert.equal(launch.KIT_LAUNCH_SHOP_SLUG, "sahab-store");
     assert.equal(launch.CUSTOMER_SERVICE_KIT_PRODUCT_SLUG, "agent-kit-customer-service");
+    assert.deepEqual({ ...launch.KIT_PRODUCT_SLUGS }, EIGHT);
+  });
+
+  test("the old name is the same function, so existing callers keep working", () => {
+    assert.equal(launch.notifyCustomerServiceKitLaunch, launch.notifyAgentKitLaunch);
   });
 
   test("the right slug in the founder's shop mails the customer-service list", async () => {
@@ -199,10 +219,19 @@ describe("who can trigger the launch mail", () => {
   });
 
   test("another product in the founder's shop sends nothing", async () => {
-    state.products = [kitProduct({ slug: "agent-kit-sales" })];
+    // Before the eight kits, agent-kit-sales stood in here; it is now a kit.
+    state.products = [kitProduct({ slug: "clinic-starter-pack" })];
     assert.deepEqual(await run(), { ok: false, reason: "nothing_to_send" });
     assert.equal(state.sendCalls, 0);
   });
+
+  for (const slug of ["agent-kit-unknown", "agent-kit-", "agent-kit-customer-service-2", "AGENT-KIT-SALES", ""]) {
+    test(`a slug outside the eight (${JSON.stringify(slug)}) sends nothing`, async () => {
+      state.products = [kitProduct({ slug })];
+      assert.deepEqual(await run(), { ok: false, reason: "nothing_to_send" });
+      assert.equal(state.sendCalls, 0);
+    });
+  }
 
   test("a hidden product, an unsafe file, or a missing product sends nothing", async () => {
     state.products = [kitProduct({ isActive: false })];
@@ -273,6 +302,15 @@ describe("the messages", () => {
     assert.equal(/SAR|ريال|ر\.س|خصم|discount|free|مجان/i.test(text), false);
   });
 
+  test("the Customer Service message is headed with that agent's own names", async () => {
+    await run();
+    const message = state.sent[0] as Message & { heading: { ar: string; en: string }; ref: string };
+    assert.equal(message.heading.ar, "حزمة موظف خدمة العملاء الذكي متاحة الآن");
+    assert.equal(message.heading.en, "The Customer Service kit is now available");
+    assert.equal(message.subject, "حزمة موظف خدمة العملاء الذكي متاحة الآن | The Customer Service kit is now available");
+    assert.equal(message.ref, "customer-service");
+  });
+
   test("messages are spaced out", async () => {
     await run("prod_kit", 40);
     assert.equal(state.sendTimes.length, 2);
@@ -298,6 +336,132 @@ describe("the messages", () => {
   });
 });
 
+describe("all eight kits", () => {
+  // Arabic letters only, no tashkeel (harakat, shadda, sukun, dagger alef), no Arabic comma.
+  const TASHKEEL = /[\u064B-\u065F\u0670]/;
+
+  function setUp(agentId: string) {
+    const id = `prod_${agentId}`;
+    state.products = [kitProduct({ id, slug: EIGHT[agentId] })];
+    state.approvals = new Map([[id, 1]]);
+    // Signups for every agent, two of them for this one.
+    state.waitlist = Object.keys(EIGHT).flatMap((other) => [
+      { email: `${other}-a@example.com`, agentSlug: other },
+      { email: `${other}-b@example.com`, agentSlug: other },
+    ]);
+    return id;
+  }
+
+  for (const [agentId, slug] of Object.entries(EIGHT)) {
+    describe(slug, () => {
+      test("mails only its own agent's notify list, linked to its product page", async () => {
+        const id = setUp(agentId);
+        const result = await run(id);
+        assert.deepEqual(result, { ok: true, recipients: 2, failed: 0 });
+        assert.deepEqual(
+          state.sent.map((m) => m.to),
+          [[`${agentId}-a@example.com`], [`${agentId}-b@example.com`]],
+        );
+        for (const message of state.sent) {
+          assert.equal(message.to.length, 1);
+          assert.equal(message.link?.url, `https://www.saiflow.io/shop/sahab-store/product/${slug}`);
+          assert.equal(/download|\/api\/|kits\/|\.docx|\?t=/i.test(message.link?.url ?? ""), false);
+        }
+      });
+
+      test("the heading uses that agent's own names, and the text has no price, digit or tashkeel", async () => {
+        const id = setUp(agentId);
+        await run(id);
+        const agent = AGENTS.find((a) => a.id === agentId)!;
+        const message = state.sent[0] as Message & { heading: { ar: string; en: string }; ref: string };
+        const nameAr = agent.nameAr.replace(/[\u064B-\u065F\u0670]/g, "");
+        assert.equal(message.heading.ar, `حزمة ${nameAr} متاحة الآن`);
+        assert.equal(message.heading.en, `The ${agent.nameEn} kit is now available`);
+        assert.equal(message.subject, `حزمة ${nameAr} متاحة الآن | The ${agent.nameEn} kit is now available`);
+        assert.equal(message.ref, agentId);
+        const text = JSON.stringify({ ...message, link: { ...message.link, url: "" } });
+        assert.equal(/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(text), false, "no digits");
+        assert.equal(/SAR|ريال|ر\.س|خصم|discount|free|مجان|price:|سعرها/i.test(text), false);
+        assert.equal(TASHKEEL.test(text), false, "no tashkeel");
+        const headingAndNew = [message.heading.ar, message.subject, (message.lines[1] as { ar: string }).ar].join(" ");
+        assert.equal(headingAndNew.includes("،"), false, "no Arabic comma in new text");
+      });
+
+      test("the same slug in another shop, or the founder slug with another id, sends nothing", async () => {
+        const id = setUp(agentId);
+        state.products = [kitProduct({ id, slug, shop: { ...founderShop, id: "shop_other", slug: "someone-else" } })];
+        assert.deepEqual(await run(id), { ok: false, reason: "wrong_shop" });
+        state.products = [kitProduct({ id, slug, shop: { ...founderShop, id: "shop_impostor" } })];
+        assert.deepEqual(await run(id), { ok: false, reason: "wrong_shop" });
+        assert.equal(state.sendCalls, 0);
+      });
+
+      test("missing KIT_LAUNCH_SHOP_ID sends nothing", async () => {
+        const id = setUp(agentId);
+        delete process.env.KIT_LAUNCH_SHOP_ID;
+        const warn = mock.method(console, "warn", () => {});
+        let result;
+        try {
+          result = await run(id);
+        } finally {
+          warn.mock.restore();
+        }
+        assert.deepEqual(result, { ok: false, reason: "shop_id_unset" });
+        assert.equal(state.sendCalls, 0);
+      });
+
+      test("sales off sends nothing", async () => {
+        const id = setUp(agentId);
+        state.products = [kitProduct({ id, slug, shop: { ...founderShop, salesEnabled: false } })];
+        const log = mock.method(console, "log", () => {});
+        let result;
+        try {
+          result = await run(id);
+        } finally {
+          log.mock.restore();
+        }
+        assert.deepEqual(result, { ok: false, reason: "sales_off" });
+        assert.equal(state.sendCalls, 0);
+      });
+
+      test("a second approval sends nothing", async () => {
+        const id = setUp(agentId);
+        state.approvals = new Map([[id, 2]]);
+        assert.deepEqual(await run(id), { ok: false, reason: "already_launched" });
+        assert.equal(state.sendCalls, 0);
+      });
+
+      test("outside production it only logs", async () => {
+        const id = setUp(agentId);
+        process.env.VERCEL_ENV = "preview";
+        const logs: string[] = [];
+        const log = mock.method(console, "log", (line: string) => logs.push(String(line)));
+        let result;
+        try {
+          result = await run(id);
+        } finally {
+          log.mock.restore();
+        }
+        assert.deepEqual(result, {
+          ok: true,
+          dryRun: true,
+          wouldSend: 2,
+          productUrl: `https://www.saiflow.io/shop/sahab-store/product/${slug}`,
+        });
+        assert.equal(state.sendCalls, 0);
+        assert.equal(logs.some((line) => line.includes("@")), false, "no address in the log");
+      });
+    });
+  }
+
+  test("an agent with no signups of its own gets no mail, even when other lists are full", async () => {
+    const id = setUp("research");
+    state.waitlist = state.waitlist.filter((row) => row.agentSlug !== "research");
+    assert.deepEqual(await run(id), { ok: false, reason: "no_recipients" });
+    assert.equal(state.sendCalls, 0);
+  });
+});
+
 describe("no free download is left", () => {
   test("the signed download route and token code are gone", () => {
     assert.equal(existsSync(resolve(ROOT, "app/api/agent-kits")), false);
@@ -310,11 +474,11 @@ describe("no free download is left", () => {
   test("the approval route calls the launch after the seller notice, only on approval", () => {
     const route = read("app/api/admin/moderation/[productId]/route.ts");
     const seller = route.indexOf("notifyProductModerated(");
-    const launchCall = route.indexOf("notifyCustomerServiceKitLaunch(");
+    const launchCall = route.indexOf("notifyAgentKitLaunch(");
     assert.ok(seller > 0 && launchCall > seller);
     assert.match(
       route,
-      /if \(action === "APPROVED"\) \{\s*await runAfterResponse\(\(\) => notifyCustomerServiceKitLaunch\(\{ productId \}\)\);/,
+      /if \(action === "APPROVED"\) \{\s*await runAfterResponse\(\(\) => notifyAgentKitLaunch\(\{ productId \}\)\);/,
     );
   });
 });

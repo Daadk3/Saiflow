@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AGENTS, getCategory, mascotAlt, type Agent, type AgentsLocale } from "./agents-data";
+import type { LiveKits } from "@/lib/agents/kit-products";
+import AgentKitLink from "./AgentKitLink";
 import AgentNotifyForm from "./AgentNotifyForm";
 import HowItWorks from "./HowItWorks";
+import { agentStatus, hasLiveKit, liveKitFor } from "./kit-state";
 import Mascot from "./Mascot";
 import RiggedMascot from "./RiggedMascot";
 import { RIGS } from "./rigs";
@@ -11,19 +14,26 @@ import "./agents.css";
 /**
  * One agent's page. It only repeats what the catalog card already says
  * (name, what it does, group, models, status) plus the shared How it works
- * steps. No chat, no WhatsApp, nothing to buy: every agent is still planned.
- * The first agent also carries the launch "Notify me" form.
+ * steps. No chat and no WhatsApp. By default nothing is bought here: the
+ * page carries the "Notify me" form. Only when the server's getLiveKits()
+ * lists this agent does it say "Available now" and link to the kit's own
+ * product page instead.
  */
 export default function AgentDetail({
   agent,
   fontVariableClass,
   locale,
+  liveKits = {},
 }: {
   agent: Agent;
   fontVariableClass: string;
   locale: AgentsLocale;
+  /** From getLiveKits() on the server. Empty: the page stays as the catalog says. */
+  liveKits?: LiveKits;
 }) {
   const group = getCategory(agent.category);
+  const kit = liveKitFor(liveKits, agent.id);
+  const status = agentStatus(agent, kit);
   const index = AGENTS.indexOf(agent);
 
   return (
@@ -64,13 +74,13 @@ export default function AgentDetail({
 
           <div className="agents-detail-body">
             <div className="agents-detail-pills">
-              <span className={agent.featured ? "agents-pill agents-status-first" : "agents-pill"}>
-                {agent.statusAr} ·{" "}
+              <span className={agent.featured || status.live ? "agents-pill agents-status-first" : "agents-pill"}>
+                {status.ar} ·{" "}
                 <span className="agents-en" lang="en">
-                  {agent.statusEn}
+                  {status.en}
                 </span>
               </span>
-              {agent.featured ? <span className="agents-pill agents-pill-soon">متاح قريبًا</span> : null}
+              {status.soon ? <span className="agents-pill agents-pill-soon">متاح قريبًا</span> : null}
             </div>
 
             <h1 id="agent-title" className="agents-detail-title">
@@ -137,7 +147,14 @@ export default function AgentDetail({
                   </span>
                 </dt>
                 <dd>
-                  {agent.featured ? (
+                  {status.live ? (
+                    <>
+                      {status.ar} ·{" "}
+                      <span className="agents-en" lang="en">
+                        {status.en}
+                      </span>
+                    </>
+                  ) : agent.featured ? (
                     <>
                       {agent.statusAr}، متاح قريبًا ·{" "}
                       <span className="agents-en" lang="en">
@@ -157,16 +174,21 @@ export default function AgentDetail({
             </dl>
 
             <div className="agents-detail-actions">
-              {/* Saves an email for the launch message only. Nothing is sold here. */}
-              <div className="agents-detail-notify">
-                <AgentNotifyForm
-                  agentSlug={agent.id}
-                  locale={locale}
-                  labelAr={agent.actionAr}
-                  labelEn={agent.actionEn}
-                  buttonClassName="agents-btn agents-btn-mint"
-                />
-              </div>
+              {kit ? (
+                // Live only: a link to the kit's own product page.
+                <AgentKitLink kit={kit} className="agents-btn agents-btn-mint" />
+              ) : (
+                // Saves an email for the launch message only. Nothing is sold here.
+                <div className="agents-detail-notify">
+                  <AgentNotifyForm
+                    agentSlug={agent.id}
+                    locale={locale}
+                    labelAr={agent.actionAr}
+                    labelEn={agent.actionEn}
+                    buttonClassName="agents-btn agents-btn-mint"
+                  />
+                </div>
+              )}
               <Link href="/agents#agents-catalog" className="agents-btn agents-btn-ghost agents-detail-back">
                 تصفّح الوكلاء ·{" "}
                 <span className="agents-en" lang="en">
@@ -177,7 +199,7 @@ export default function AgentDetail({
           </div>
         </article>
 
-        <HowItWorks />
+        <HowItWorks live={hasLiveKit(liveKits)} />
       </div>
     </div>
   );
