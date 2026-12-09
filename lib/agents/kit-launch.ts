@@ -1,16 +1,17 @@
 /**
- * Customer Service kit launch mail.
+ * Agent kit launch mail, one per kit.
  *
- * The eight kits live in kits/ as files. The agent pages do not sell them,
- * and this mail does not hand out a file. It points each person on the
- * customer-service notify list to the kit's normal public product page,
- * where they can buy it at the price on the product record.
+ * The eight kits live in kits/ as files, and each is sold as its own product
+ * in the founder's shop (lib/agents/kit-products). The agent pages do not
+ * hand out a file, and neither does this mail. It points each person on one
+ * agent's notify list to that agent's kit, on the kit's normal public
+ * product page, where they can buy it at the price on the product record.
  *
  * A message goes out only when all of these hold:
- * - the approved product's slug is CUSTOMER_SERVICE_KIT_PRODUCT_SLUG, and it
- *   belongs to the founder's own shop: the shop's slug is KIT_LAUNCH_SHOP_SLUG
- *   AND its id equals the KIT_LAUNCH_SHOP_ID env var. A slug can be renamed
- *   or taken over; the id cannot. If the env var is unset, nothing is sent;
+ * - the approved product's slug is one of KIT_PRODUCT_SLUGS, and it belongs
+ *   to the founder's own shop: the shop's slug is KIT_LAUNCH_SHOP_SLUG AND
+ *   its id equals the KIT_LAUNCH_SHOP_ID env var. A slug can be renamed or
+ *   taken over; the id cannot. If the env var is unset, nothing is sent;
  * - the shop's sales switch (Shop.salesEnabled) is on, so the link leads to a
  *   page where the kit can actually be bought;
  * - the product is approved and active, and its file passed the safety check;
@@ -20,9 +21,11 @@
  * - the deployment is production (VERCEL_ENV === "production"). On Preview
  *   or local it logs what it would send and sends nothing.
  *
- * Recipients get one message each, so nobody sees another person's address.
- * Messages are spaced out so the mail provider's rate limit is not hit. A
- * failed message is logged and skipped; the list is never retried as a whole.
+ * Recipients are only the notify list of the agent that product belongs to
+ * (the Sales kit mails the sales list, never another agent's list). They get
+ * one message each, so nobody sees another person's address. Messages are
+ * spaced out so the mail provider's rate limit is not hit. A failed message
+ * is logged and skipped; the list is never retried as a whole.
  *
  * The mail states no price, discount or date. The product page shows the
  * price from the product record.
@@ -31,31 +34,29 @@
 import { prisma } from "@/lib/prisma";
 import { isDeliverableSafe } from "@/lib/file-safety";
 import { productUrl } from "@/lib/site-url";
-import { NEUTRAL_SHOP_SLUG } from "@/lib/shop-slug";
+import { getAgent, type Agent } from "@/components/agents/agents-data";
+import {
+  KIT_LAUNCH_SHOP_ID_ENV,
+  KIT_LAUNCH_SHOP_SLUG,
+  KIT_PRODUCT_SLUGS,
+  agentIdForKitSlug,
+} from "@/lib/agents/kit-products";
 import type { NotificationMessage, NotifyOutcome } from "@/lib/notify";
 
-/**
- * The founder's own shop (Sahab Store). The only shop whose product can
- * trigger the launch mail. Its old slug, daad-s-store, is not accepted:
- * once the row moved, that name is free for another shop to take.
- */
-export const KIT_LAUNCH_SHOP_SLUG = NEUTRAL_SHOP_SLUG;
-
-/**
- * Env var holding the founder shop's id (Shop.id). Required on top of the
- * slug check. Unset or empty means the launch mail never goes out.
- */
-export const KIT_LAUNCH_SHOP_ID_ENV = "KIT_LAUNCH_SHOP_ID";
-
-/** The only product slug, inside KIT_LAUNCH_SHOP_SLUG, that launches the kit. */
-export const CUSTOMER_SERVICE_KIT_PRODUCT_SLUG = "agent-kit-customer-service";
+export { KIT_LAUNCH_SHOP_ID_ENV, KIT_LAUNCH_SHOP_SLUG, KIT_PRODUCT_SLUGS, agentIdForKitSlug };
 
 export const CUSTOMER_SERVICE_AGENT_SLUG = "customer-service";
+
+/** The Customer Service kit's product slug, inside KIT_LAUNCH_SHOP_SLUG. */
+export const CUSTOMER_SERVICE_KIT_PRODUCT_SLUG = KIT_PRODUCT_SLUGS[CUSTOMER_SERVICE_AGENT_SLUG];
 
 /** Pause between two messages. Resend's default limit is 2 requests a second. */
 export const LAUNCH_SEND_PAUSE_MS = 600;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Harakat, shadda, sukun and dagger alef: the mail carries no tashkeel. */
+const TASHKEEL = /[\u064B-\u065F\u0670]/g;
 
 export type KitLaunchResult =
   | { ok: true; recipients: number; failed: number }
@@ -75,25 +76,32 @@ export type KitLaunchResult =
         | "threw";
     };
 
-/** The bilingual launch message. The address is the only recipient. */
-export function customerServiceLaunchMessage(input: { to: string; productPageUrl: string }): NotificationMessage {
+/**
+ * The bilingual launch message for one agent's kit, built from that agent's
+ * own names. The address is the only recipient.
+ */
+export function agentKitLaunchMessage(input: {
+  agent: Pick<Agent, "id" | "nameAr" | "nameEn">;
+  to: string;
+  productPageUrl: string;
+}): NotificationMessage {
+  const nameAr = input.agent.nameAr.replace(TASHKEEL, "");
+  const headingAr = `حزمة ${nameAr} متاحة الآن`;
+  const headingEn = `The ${input.agent.nameEn} kit is now available`;
   return {
     kind: "agent_kit_launch",
-    ref: CUSTOMER_SERVICE_AGENT_SLUG,
+    ref: input.agent.id,
     to: [input.to],
-    subject: "حزمة موظف خدمة العملاء متاحة الآن | The Customer Service kit is now available",
-    heading: {
-      ar: "حزمة موظف خدمة العملاء متاحة الآن",
-      en: "The Customer Service kit is now available",
-    },
+    subject: `${headingAr} | ${headingEn}`,
+    heading: { ar: headingAr, en: headingEn },
     lines: [
       {
         ar: "طلبت أن نخبرك عند إطلاق هذه الحزمة. الرابط يفتح صفحتها في متجر ساي فلو، وفيها التفاصيل والسعر وطريقة الشراء.",
         en: "You asked us to tell you when this kit launched. The link opens its page in the SaiFlow store, with the details, the price, and how to buy it.",
       },
       {
-        ar: "الحزمة تعليمات تلصقها في أداة الذكاء الاصطناعي التي تستخدمها. أنت تلصق رسالة الزائر وتنسخ الرد، والمساعد لا يتحدث مع الزوار وحده.",
-        en: "The kit is a set of instructions you paste into your AI tool. You paste in a visitor's message and copy the reply out; the assistant does not talk to visitors by itself.",
+        ar: "الحزمة تعليمات تلصقها في أداة الذكاء الاصطناعي التي تستخدمها. المساعد لا يعمل وحده: أنت تقرأ ما يكتبه وتقرر ما تستخدمه.",
+        en: "The kit is a set of instructions you paste into your AI tool. The assistant does not act by itself: you read what it writes and decide what to use.",
       },
       {
         ar: "استخدمنا بريدك لأنك طلبت هذا التنبيه، ولن نراسلك عن هذه الحزمة مرة أخرى.",
@@ -107,15 +115,20 @@ export function customerServiceLaunchMessage(input: { to: string; productPageUrl
   };
 }
 
+/** The Customer Service message, kept for callers of the old name. */
+export function customerServiceLaunchMessage(input: { to: string; productPageUrl: string }): NotificationMessage {
+  return agentKitLaunchMessage({ ...input, agent: getAgent(CUSTOMER_SERVICE_AGENT_SLUG)! });
+}
+
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Send the Customer Service launch note, or do nothing.
+ * Send the launch note for the kit this product is, or do nothing.
  *
  * Called after an approval and its ModerationEvent row are committed.
  * `pauseMs` is only for tests.
  */
-export async function notifyCustomerServiceKitLaunch(
+export async function notifyAgentKitLaunch(
   input: { productId: string },
   options: { pauseMs?: number } = {},
 ): Promise<KitLaunchResult> {
@@ -132,9 +145,13 @@ export async function notifyCustomerServiceKitLaunch(
         shop: { select: { id: true, slug: true, isActive: true, salesEnabled: true } },
       },
     });
+    // The agent this kit belongs to. Any slug outside the eight sends nothing.
+    const agentId = agentIdForKitSlug(product?.slug);
+    const agent = agentId ? getAgent(agentId) : undefined;
     if (
       !product ||
-      product.slug !== CUSTOMER_SERVICE_KIT_PRODUCT_SLUG ||
+      !agent ||
+      product.slug !== KIT_PRODUCT_SLUGS[agent.id] ||
       product.moderationStatus !== "APPROVED" ||
       product.isActive === false
     ) {
@@ -168,7 +185,8 @@ export async function notifyCustomerServiceKitLaunch(
     if (approvals !== 1) return { ok: false, reason: "already_launched" };
 
     const rows = await prisma.agentWaitlist.findMany({
-      where: { agentSlug: CUSTOMER_SERVICE_AGENT_SLUG },
+      // This agent's list only, never another agent's.
+      where: { agentSlug: agent.id },
       select: { email: true },
     });
     const emails = [
@@ -182,7 +200,7 @@ export async function notifyCustomerServiceKitLaunch(
 
     if (process.env.VERCEL_ENV !== "production") {
       console.log(
-        `[agent-kit] event=launch dry_run=true would_send=${emails.length} link=${pageUrl} env=${process.env.VERCEL_ENV || "local"}`,
+        `[agent-kit] event=launch dry_run=true would_send=${emails.length} ref=${agent.id} link=${pageUrl} env=${process.env.VERCEL_ENV || "local"}`,
       );
       return { ok: true, dryRun: true, wouldSend: emails.length, productUrl: pageUrl };
     }
@@ -197,7 +215,7 @@ export async function notifyCustomerServiceKitLaunch(
       if (i > 0 && pauseMs > 0) await sleep(pauseMs);
       let outcome: NotifyOutcome;
       try {
-        outcome = await sendNotification(customerServiceLaunchMessage({ to: emails[i], productPageUrl: pageUrl }));
+        outcome = await sendNotification(agentKitLaunchMessage({ agent, to: emails[i], productPageUrl: pageUrl }));
       } catch {
         outcome = { ok: false, reason: "threw" };
       }
@@ -210,7 +228,7 @@ export async function notifyCustomerServiceKitLaunch(
       }
     }
     console.log(
-      `[agent-kit] event=launch outcome=${sent > 0 ? "ok" : "failed"} sent=${sent} failed=${failed} ref=${CUSTOMER_SERVICE_AGENT_SLUG}`,
+      `[agent-kit] event=launch outcome=${sent > 0 ? "ok" : "failed"} sent=${sent} failed=${failed} ref=${agent.id}`,
     );
     if (sent === 0) return { ok: false, reason: "provider_error" };
     return { ok: true, recipients: sent, failed };
@@ -219,3 +237,6 @@ export async function notifyCustomerServiceKitLaunch(
     return { ok: false, reason: "threw" };
   }
 }
+
+/** The old name, kept so existing callers keep working. */
+export const notifyCustomerServiceKitLaunch = notifyAgentKitLaunch;
