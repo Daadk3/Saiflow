@@ -2,6 +2,12 @@
  * /agents is a static, informational catalog. It follows the approved
  * jet-black mockup, is linked from the header and footer, and its copy
  * only promises what exists: no kit to download yet, no WhatsApp date.
+ *
+ * Live kits: by default (no liveKits from the server) every card and page
+ * renders exactly as the static catalog says, with "Notify me". Only an
+ * agent that getLiveKits() returned shows "Available now" and a link to its
+ * kit's product page, and that link lives in AgentKitLink, not in the views.
+ * No component writes a price: the amount comes from the product record.
  */
 
 import { test, describe } from "node:test";
@@ -16,6 +22,13 @@ import {
   mascotAlt,
   normalizeSearch,
 } from "@/components/agents/agents-data";
+import {
+  LIVE_STATUS,
+  agentStatus,
+  hasLiveKit,
+  kitPriceLabel,
+  liveKitFor,
+} from "@/components/agents/kit-state";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => readFileSync(resolve(ROOT, p), "utf8");
@@ -49,17 +62,31 @@ describe("the agents catalog", () => {
   });
 
   test("only Customer Service is coming soon; the other seven stay planned", () => {
+    assert.equal(AGENTS[0].statusAr, "الأول");
+    assert.equal(AGENTS[0].statusEn, "First");
     for (const agent of AGENTS.slice(1)) {
       assert.equal(agent.statusAr, "ضمن الخطة", agent.id);
       assert.equal(agent.statusEn, "Planned", agent.id);
     }
     for (const file of ["components/agents/AgentsView.tsx", "components/agents/AgentDetail.tsx"]) {
       const source = read(file);
-      // Every "متاح قريبًا" pill sits behind agent.featured.
+      // Every "متاح قريبًا" pill sits behind status.soon: the featured agent while it is not live.
       const pills = source.match(/<span className="agents-(?:status-soon|pill agents-pill-soon)">متاح قريبًا<\/span>/g) ?? [];
-      const gated = source.match(/agent\.featured \? <span className="agents-(?:status-soon|pill agents-pill-soon)">متاح قريبًا<\/span> : null/g) ?? [];
+      const gated = source.match(/status\.soon \? <span className="agents-(?:status-soon|pill agents-pill-soon)">متاح قريبًا<\/span> : null/g) ?? [];
       assert.equal(pills.length, 1, file);
       assert.equal(gated.length, 1, file);
+      assert.match(source, /const status = agentStatus\(agent, kit\);/, file);
+    }
+  });
+
+  test("with no live kit, every status and pill is exactly the catalog's", () => {
+    for (const agent of AGENTS) {
+      assert.deepEqual(agentStatus(agent, undefined), {
+        ar: agent.statusAr,
+        en: agent.statusEn,
+        live: false,
+        soon: agent.featured === true,
+      });
     }
   });
 
@@ -97,6 +124,8 @@ describe("the agents page matches the approved page, not a checkout", () => {
   });
 
   test("cards do not sell anything", () => {
+    // The views never sell or price anything themselves. A live kit's link
+    // and amount are AgentKitLink's job (see "live kits" below).
     assert.equal(/checkout|stripe|price|سعر|هللة/i.test(view), false);
     assert.match(view, /type="button"/);
   });
@@ -123,6 +152,131 @@ describe("the agents page matches the approved page, not a checkout", () => {
     assert.match(view, /Coming soon: a ready kit you paste into ChatGPT, Claude or Gemini/);
     assert.match(page, /قريبًا: حزمة جاهزة تلصقها/);
     assert.match(how, /How it will work at launch/);
+  });
+});
+
+describe("live kits", () => {
+  const view = read("components/agents/AgentsView.tsx");
+  const detail = read("components/agents/AgentDetail.tsx");
+  const how = read("components/agents/HowItWorks.tsx");
+  const link = read("components/agents/AgentKitLink.tsx");
+  const state = read("components/agents/kit-state.ts");
+  const page = read("app/agents/page.tsx");
+  const route = read("app/agents/[id]/page.tsx");
+  const kit = { url: "/shop/sahab-store/product/agent-kit-sales", price: "PRICE", currency: "CUR" };
+
+  test("the default is no live kit: an empty or missing map changes nothing", () => {
+    assert.match(view, /liveKits = \{\},/);
+    assert.match(detail, /liveKits = \{\},/);
+    assert.match(how, /live = false/);
+    for (const map of [undefined, {}]) {
+      assert.equal(hasLiveKit(map), false);
+      for (const agent of AGENTS) assert.equal(liveKitFor(map, agent.id), undefined, agent.id);
+    }
+  });
+
+  test("an agent is live only through its own entry in liveKits", () => {
+    assert.equal(liveKitFor({ sales: kit }, "sales"), kit);
+    assert.equal(liveKitFor({ sales: kit }, "customer-service"), undefined);
+    assert.equal(hasLiveKit({ sales: kit }), true);
+    // Not one of the eight, an inherited key, or a link off the store: not live.
+    assert.equal(hasLiveKit({ "not-an-agent": kit }), false);
+    assert.equal(liveKitFor({}, "toString"), undefined);
+    assert.equal(liveKitFor({ sales: { ...kit, url: "https://elsewhere.example/x" } }, "sales"), undefined);
+    assert.equal(liveKitFor({ sales: { ...kit, url: "//elsewhere.example/x" } }, "sales"), undefined);
+    for (const source of [view, detail]) {
+      assert.match(source, /const kit = liveKitFor\(liveKits, agent\.id\);/);
+    }
+  });
+
+  test("a live agent says Available now and loses the coming-soon pill", () => {
+    for (const agent of AGENTS) {
+      assert.deepEqual(agentStatus(agent, kit), { ar: "متاح الآن", en: "Available now", live: true, soon: false });
+    }
+    assert.deepEqual(LIVE_STATUS, { ar: "متاح الآن", en: "Available now" });
+  });
+
+  test("a live agent gets the buy link instead of Notify me; any other agent keeps Notify me", () => {
+    // Card: one branch, the link when live, the form otherwise.
+    assert.match(view, /\{kit \? \([\s\S]{0,120}<AgentKitLink kit=\{kit\} className="agents-card-btn" \/>\s*\) : \([\s\S]{0,120}<AgentNotifyForm/);
+    assert.match(detail, /\{kit \? \([\s\S]{0,120}<AgentKitLink kit=\{kit\} className="agents-btn agents-btn-mint" \/>\s*\) : \([\s\S]{0,160}<AgentNotifyForm/);
+    for (const source of [view, detail]) {
+      assert.equal(source.split("<AgentKitLink").length - 1, 1);
+      assert.equal(source.split("<AgentNotifyForm").length - 1, 1);
+    }
+  });
+
+  test("the buy link opens the kit's product page and shows the record's price, if any", () => {
+    assert.match(link, /<Link href=\{kit\.url\}/);
+    assert.match(link, /اشتر الحزمة/);
+    assert.match(link, /Get the kit/);
+    assert.match(link, /kitPriceLabel\(kit\)/);
+    assert.equal(kitPriceLabel(kit), "PRICE CUR");
+    assert.equal(kitPriceLabel({ ...kit, currency: "" }), "PRICE");
+    assert.equal(kitPriceLabel({ ...kit, price: "" }), null);
+    assert.equal(kitPriceLabel({ ...kit, price: "  " }), null);
+    assert.equal(/checkout|stripe|download/i.test(link), false);
+  });
+
+  test("no component file writes a price, a currency or a number of its own", () => {
+    for (const [name, text] of Object.entries({ link, state })) {
+      assert.equal(/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(text), false, `${name} has a digit`);
+    }
+    const files = {
+      view,
+      detail,
+      how,
+      link,
+      state,
+      page,
+      route,
+      data: read("components/agents/agents-data.ts"),
+    };
+    for (const [name, text] of Object.entries(files)) {
+      assert.equal(/SAR|ريال|ر\.س|هللة|خصم|\b49\b|٤٩/.test(text) || /discount/i.test(text), false, name);
+    }
+  });
+
+  test("the pages read live kits from the database, fail closed, and refresh within a minute", () => {
+    for (const source of [page, route]) {
+      assert.match(source, /import \{ getLiveKits \} from "@\/lib\/agents\/kit-listings";/);
+      assert.match(source, /export const revalidate = 60;/);
+      assert.match(source, /const liveKits = await getLiveKits\(\);/);
+      assert.match(source, /liveKits=\{liveKits\}/);
+    }
+  });
+
+  test("hero and first step keep today's words unless a kit is live, and then claim no more than that", () => {
+    assert.match(view, /const anyLive = hasLiveKit\(liveKits\);/);
+    assert.match(view, /\{anyLive \? \(/);
+    assert.match(view, /حزم جاهزة تلصقها في/);
+    assert.match(view, /Ready kits you paste into ChatGPT, Claude or Gemini\./);
+    assert.match(view, /<HowItWorks live=\{anyLive\} \/>/);
+    assert.match(detail, /<HowItWorks live=\{hasLiveKit\(liveKits\)\} \/>/);
+    assert.match(how, /const step = live && base\.n === "١" \? \{ \.\.\.base, \.\.\.LIVE_FIRST_STEP \} : base;/);
+    assert.match(how, /title: "حزمة الوكيل"/);
+    for (const text of [view, how]) {
+      assert.equal(/all eight|all agents are|كل الوكلاء متاح|جميع الوكلاء/i.test(text), false);
+    }
+  });
+
+  test("the new Arabic copy has no tashkeel and no Arabic comma", () => {
+    const fresh = [
+      "متاح الآن",
+      "اشتر الحزمة",
+      "حزم جاهزة تلصقها في",
+      "ويبدأ وكيلك العمل.",
+      "حزمة الوكيل",
+      "تعليمات جاهزة وورقة لمعلومات نشاطك ودليل إعداد قصير.",
+    ];
+    const sources = [view, how, link, state].join("\n");
+    for (const text of fresh) {
+      assert.ok(sources.includes(text), text);
+      assert.equal(/[\u064B-\u065F\u0670]/.test(text), false, text);
+      assert.equal(text.includes("،"), false, text);
+    }
+    assert.equal(/[\u064B-\u065F\u0670]/.test(link), false, "AgentKitLink");
+    assert.equal(/[\u064B-\u065F\u0670]/.test(state.slice(state.indexOf("LIVE_STATUS ="))), false, "kit-state copy");
   });
 });
 

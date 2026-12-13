@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 import AgentsView from "@/components/agents/AgentsView";
 import { agentsFont } from "@/components/agents/agents-font";
+import { getLiveKits } from "@/lib/agents/kit-listings";
+
+// A kit whose product becomes sellable shows up within a minute.
+export const revalidate = 60;
 
 const title = "وكلاء SaiFlow الأذكياء";
 const description =
@@ -23,5 +27,7 @@ export const metadata: Metadata = {
 
 export default async function AgentsPage() {
   const locale = (await getLocale()).startsWith("en") ? "en" : "ar";
-  return <AgentsView fontVariableClass={agentsFont.variable} locale={locale} />;
+  // Empty unless a kit product in the founder shop is sellable (fails closed).
+  const liveKits = await getLiveKits();
+  return <AgentsView fontVariableClass={agentsFont.variable} locale={locale} liveKits={liveKits} />;
 }
