@@ -960,7 +960,9 @@ describe("provenance is enforced on both write paths", () => {
 
   test("the upload callback records provenance and does not scan", () => {
     assert.ok(coreSrc.includes("prisma.fileAsset.upsert"));
-    assert.equal((coreSrc.match(/recordProvenance\("/g) ?? []).length, 4);
+    // Four product/branding routes plus the private payment documents route.
+    assert.equal((coreSrc.match(/recordProvenance\("/g) ?? []).length, 5);
+    assert.ok(coreSrc.includes('recordProvenance("PAYMENT_DOCUMENT")'));
     assert.ok(!/scanFileAsset|cloudmersive/i.test(coreSrc), "callback must not scan");
   });
 
@@ -1200,7 +1202,22 @@ describe("C2: only real deliverables consume scanner quota", () => {
     // Defence in depth: even a caller that skipped the check above cannot
     // claim a non-deliverable.
     const claim = runSrc.slice(runSrc.indexOf("async function claimScan"));
-    assert.ok(/route: "PRODUCT_FILE"/.test(claim));
+    assert.ok(/route: \{ in: \[\.\.\.SCANNED_ROUTES\] \}/.test(claim));
+    // Deliverables and the owner's private payment documents, nothing else:
+    // thumbnails, logos and covers are never scanned.
+    const routes = /const SCANNED_ROUTES = \[([^\]]*)\] as const;/.exec(runSrc);
+    assert.ok(routes, "SCANNED_ROUTES is a literal list");
+    assert.deepEqual(routes[1].split(",").map((r) => r.trim()).filter(Boolean), ['"PRODUCT_FILE"', '"PAYMENT_DOCUMENT"']);
+  });
+
+  test("a payment document is scanned only once saved to its own store's form, and must be a PDF, JPEG or PNG", () => {
+    assert.ok(/paymentDocumentFile\?\.findFirst\?\.\(\{\s*where: \{ fileKey: key, shopId: asset\.shopId \}/.test(runSrc));
+    const queue = runSrc.slice(runSrc.indexOf("export async function findScannableKeys"));
+    assert.ok(queue.includes('pd."fileKey" = fa."key"') && queue.includes('pd."shopId" = fa."shopId"'));
+    assert.ok(runSrc.includes('isPaymentDocument && !isAllowedPaymentDocumentPolicy(policy)'));
+    assert.ok(runSrc.includes('settle("UNSAFE", "format_not_allowed", digest)'));
+    // Nothing is read out of an owner's papers for the review checklist.
+    assert.ok(runSrc.includes("contentFacts = isPaymentDocument ? null : extractFileFacts(bytes)"));
   });
 
   test("an unattached upload is never sent to the provider", () => {

@@ -133,6 +133,11 @@ export const rateLimiters = {
   payoutAccount: (ip: string) =>
     rateLimit(`payout-account:${ip}`, { windowMs: 60 * 60 * 1000, maxRequests: 10 }),
 
+  // Payment gateway documents: 20 saves per hour. An owner saves a handful
+  // of times; nobody needs more.
+  paymentDocuments: (ip: string) =>
+    rateLimit(`payment-documents:${ip}`, { windowMs: 60 * 60 * 1000, maxRequests: 20 }),
+
   // General API: 100 requests per minute
   api: (ip: string) =>
     rateLimit(`api:${ip}`, { windowMs: 60 * 1000, maxRequests: 100 }),

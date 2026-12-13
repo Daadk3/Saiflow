@@ -27,6 +27,7 @@ import { extractFileFacts } from "@/lib/file-facts";
 import { noUnsafeExtrasWhere } from "@/lib/product-deliverables";
 import type { FileContentFacts } from "@/lib/review-checklist";
 import { refreshReviewChecks } from "@/lib/review-checks-store";
+import { isAllowedPaymentDocumentPolicy } from "@/lib/payment-documents";
 import { cloudmersiveProvider } from "./cloudmersive";
 import {
   providerRestrictToExtensions,
@@ -103,6 +104,14 @@ export function sha256Hex(bytes: Uint8Array): string {
 }
 
 
+/**
+ * The upload routes whose bytes are scanned: a seller's deliverable, and a
+ * store owner's private payment gateway document (scanned the same way, but
+ * never sold and never attached to a product). Thumbnails, logos and covers
+ * are public raster images and are never scanned.
+ */
+const SCANNED_ROUTES = ["PRODUCT_FILE", "PAYMENT_DOCUMENT"] as const;
+
 /* ------------------------------------------------------------------ */
 /* Atomic claim                                                        */
 /* ------------------------------------------------------------------ */
@@ -148,8 +157,8 @@ async function claimScan(
   const result = await prisma.fileAsset.updateMany({
     where: {
       key,
-      // Quota: only real deliverables are ever scanned.
-      route: "PRODUCT_FILE",
+      // Quota: only real deliverables and payment documents are ever scanned.
+      route: { in: [...SCANNED_ROUTES] },
       // Settled verdicts are never reclaimed, so UNSAFE cannot be revisited.
       scanStatus: { in: ["PENDING_SCAN", "SCAN_ERROR"] },
       scanAttempts: { lt: MAX_SCAN_ATTEMPTS },
@@ -349,9 +358,10 @@ export async function scanFileAsset(
   // Quota: thumbnails, logos and covers are never scanned, even when a key is
   // requested explicitly. They are public raster images under different size
   // rules and are not sold to anyone.
-  if (asset.route !== "PRODUCT_FILE") {
+  if (asset.route !== "PRODUCT_FILE" && asset.route !== "PAYMENT_DOCUMENT") {
     return { key, outcome: "SKIPPED_WRONG_ROUTE" };
   }
+  const isPaymentDocument = asset.route === "PAYMENT_DOCUMENT";
 
   if (asset.scanStatus === "SAFE" || asset.scanStatus === "UNSAFE") {
     return { key, outcome: "SKIPPED_SETTLED" };
@@ -372,19 +382,31 @@ export async function scanFileAsset(
    * The queue already selects those rows. This check has to agree, or every
    * extra is reported as unattached and stays PENDING_SCAN forever.
    */
-  const attachedAsPrimary = await prisma.product.findFirst({
-    where: { fileKey: key, shopId: asset.shopId },
-    select: { id: true },
-  });
+  //
+  // A payment document is "attached" when its store's owner saved it to the
+  // payment documents form, in the SAME shop. Never to a product.
+  if (isPaymentDocument) {
+    const savedToForm = await prisma.paymentDocumentFile?.findFirst?.({
+      where: { fileKey: key, shopId: asset.shopId },
+      select: { id: true },
+    });
+    if (!savedToForm) return { key, outcome: "SKIPPED_NOT_ATTACHED" };
+  }
+  const attachedAsPrimary = isPaymentDocument
+    ? null
+    : await prisma.product.findFirst({
+        where: { fileKey: key, shopId: asset.shopId },
+        select: { id: true },
+      });
   // A test double that only models primary files has no extra lookup. No
   // row means the key is not an extra in this shop.
-  const attachedAsExtra = attachedAsPrimary
+  const attachedAsExtra = attachedAsPrimary || isPaymentDocument
     ? null
     : await prisma.productDeliverable?.findFirst?.({
         where: { fileKey: key, product: { shopId: asset.shopId } },
         select: { id: true },
       });
-  if (!attachedAsPrimary && !attachedAsExtra) {
+  if (!isPaymentDocument && !attachedAsPrimary && !attachedAsExtra) {
     return { key, outcome: "SKIPPED_NOT_ATTACHED" };
   }
 
@@ -438,7 +460,9 @@ export async function scanFileAsset(
   const bytes = read.bytes;
   // Flags for the founder's checklist only; never part of the verdict below.
   // extractFileFacts is bounded and never throws.
-  contentFacts = extractFileFacts(bytes);
+  // Not for a payment document: nothing is read out of an owner's ID or
+  // bank papers beyond the format and the scan verdict.
+  contentFacts = isPaymentDocument ? null : extractFileFacts(bytes);
 
   // Hashed before anything else touches the buffer, so the digest provably
   // describes the same bytes the provider is about to receive.
@@ -454,6 +478,12 @@ export async function scanFileAsset(
     // The bytes are not one of the families SaiFlow sells. This is the check
     // that catches an executable uploaded as "application/pdf".
     return settle("UNSAFE", "unrecognised_format", digest);
+  }
+
+  // A payment document is a PDF, JPEG or PNG, decided from the bytes. A clean
+  // ZIP, Word file, video or other image type is still not a document.
+  if (isPaymentDocument && !isAllowedPaymentDocumentPolicy(policy)) {
+    return settle("UNSAFE", "format_not_allowed", digest);
   }
 
   const structural = structuralVerdict(bytes, policy);
@@ -577,7 +607,8 @@ export async function scanFileAsset(
  * permanently unscanned. Filtering before the LIMIT means an unattached row is
  * never selected at all, however many exist.
  *
- * Raw SQL because the EXISTS correlates FileAsset to Product on
+ * Raw SQL because the EXISTS correlates FileAsset to Product (and to
+ * PaymentDocumentFile) on
  * (fileKey, shopId), which is not a Prisma relation — Product.fileKey is a
  * plain column, not a foreign key. All values are bound parameters.
  */
@@ -588,7 +619,7 @@ export async function findScannableKeys(
   const rows = await prisma.$queryRaw<{ key: string }[]>`
     SELECT fa."key"
     FROM "FileAsset" fa
-    WHERE fa."route"::text = 'PRODUCT_FILE'
+    WHERE fa."route"::text IN ('PRODUCT_FILE', 'PAYMENT_DOCUMENT')
       AND fa."scanStatus"::text IN ('PENDING_SCAN', 'SCAN_ERROR')
       AND fa."scanAttempts" < ${MAX_SCAN_ATTEMPTS}
       AND (
@@ -596,18 +627,32 @@ export async function findScannableKeys(
         OR fa."scanAt" + (interval '1 minute' * power(2, fa."scanAttempts")) <= ${now}
       )
       AND (
-        EXISTS (
-          SELECT 1
-          FROM "Product" p
-          WHERE p."fileKey" = fa."key"
-            AND p."shopId" = fa."shopId"
+        (
+          fa."route"::text = 'PRODUCT_FILE'
+          AND (
+            EXISTS (
+              SELECT 1
+              FROM "Product" p
+              WHERE p."fileKey" = fa."key"
+                AND p."shopId" = fa."shopId"
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM "ProductDeliverable" d
+              JOIN "Product" p ON p."id" = d."productId"
+              WHERE d."fileKey" = fa."key"
+                AND p."shopId" = fa."shopId"
+            )
+          )
         )
-        OR EXISTS (
-          SELECT 1
-          FROM "ProductDeliverable" d
-          JOIN "Product" p ON p."id" = d."productId"
-          WHERE d."fileKey" = fa."key"
-            AND p."shopId" = fa."shopId"
+        OR (
+          fa."route"::text = 'PAYMENT_DOCUMENT'
+          AND EXISTS (
+            SELECT 1
+            FROM "PaymentDocumentFile" pd
+            WHERE pd."fileKey" = fa."key"
+              AND pd."shopId" = fa."shopId"
+          )
         )
       )
     ORDER BY fa."createdAt" ASC

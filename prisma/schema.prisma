@@ -159,6 +159,7 @@ model Shop {
   payoutAccount   SellerPayoutAccount?
   payouts         Payout[]
   shopSalesEvents ShopSalesEvent[]
+  paymentDocuments PaymentDocumentApplication?
 
   @@index([slug])
   @@index([isActive])
@@ -384,6 +385,9 @@ enum UploadRoute {
   PRODUCT_THUMBNAIL
   SHOP_LOGO
   SHOP_COVER
+  /// A store owner's document for the official payment gateway. Private,
+  /// scanned like a deliverable, never sold, never public.
+  PAYMENT_DOCUMENT
 }
 
 /// Upload provenance: proof of who put an object in our storage, for which
@@ -938,4 +942,84 @@ model AgentWaitlist {
 
   @@unique([email, agentSlug])
   @@index([createdAt])
+}
+
+/// A store owner's answer and documents for the official payment gateway
+/// ("مستندات بوابة الدفع"). One row per store, written only by that store's
+/// OWNER through /api/shops/[slug]/payment-documents. Read by the owner and
+/// the founder admin only. Nothing here is public and nothing is emailed.
+model PaymentDocumentApplication {
+  id                String                 @id @default(cuid())
+  shopId            String                 @unique
+  /// The one question: does the owner have Saudi documents (a Saudi bank
+  /// account / IBAN, and a Saudi CR or freelance document)? Not nationality.
+  hasSaudiDocuments Boolean
+  status            PaymentDocumentsStatus
+  /// Website or social pages of the business, as the owner typed them.
+  websiteOrSocial   String?                @db.Text
+  /// The Saudi national address, as the owner typed it.
+  nationalAddress   String?                @db.Text
+  /// Who last saved this. No foreign key, like FileAsset.uploadedById.
+  updatedById       String
+  /// When the documents were last submitted. Null for a "no" answer.
+  submittedAt       DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  shop  Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  files PaymentDocumentFile[]
+
+  @@index([status])
+}
+
+enum PaymentDocumentsStatus {
+  /// The owner answered no: the form is not shown and nothing is uploaded.
+  NO_SAUDI_DOCUMENTS
+  /// The owner answered yes and sent every required document.
+  SUBMITTED
+}
+
+enum PaymentDocumentKind {
+  OWNER_NATIONAL_ID
+  /// Commercial registration or freelance document.
+  BUSINESS_REGISTRATION
+  /// IBAN certificate; the account is linked to the CR or freelance document.
+  IBAN_CERTIFICATE
+  /// Optional.
+  VAT_CERTIFICATE
+  ADDRESS_PROOF
+}
+
+/// One uploaded document. The bytes live in private storage under `fileKey`
+/// (a FileAsset with route PAYMENT_DOCUMENT, same shop). `shopId` is kept on
+/// the row so every read can be scoped to one store without a join.
+model PaymentDocumentFile {
+  id            String              @id @default(cuid())
+  applicationId String
+  shopId        String
+  kind          PaymentDocumentKind
+  fileKey       String              @unique
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  application PaymentDocumentApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, kind])
+  @@index([shopId])
+}
+
+/// Append-only: who opened a payment document, and when. Ids and roles only,
+/// never the document or its name. No foreign keys, so the record outlives
+/// the rows it names.
+model PaymentDocumentAccessLog {
+  id         String              @id @default(cuid())
+  shopId     String
+  fileId     String
+  kind       PaymentDocumentKind
+  /// OWNER or ADMIN.
+  actorRole  String
+  actorEmail String
+  createdAt  DateTime            @default(now())
+
+  @@index([shopId, createdAt])
 }

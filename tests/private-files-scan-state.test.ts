@@ -315,9 +315,12 @@ describe("edit closes the arbitrary-URL gap and invalidates stale verdicts", () 
 /* ------------------------------------------------------------------ */
 
 describe("uploads require membership of the named shop", () => {
-  test("all four routes take a shop id and run the membership check", () => {
-    assert.equal((core.match(/\.input\(shopScopedUpload\)/g) ?? []).length, 4);
+  test("all five routes take a shop id; four check membership, payment documents check ownership", () => {
+    assert.equal((core.match(/\.input\(shopScopedUpload\)/g) ?? []).length, 5);
     assert.equal((core.match(/\.middleware\(requireShopMember\)/g) ?? []).length, 4);
+    assert.equal((core.match(/\.middleware\(requireShopOwner\)/g) ?? []).length, 1);
+    const owner = core.slice(core.indexOf("const requireShopOwner"), core.indexOf("ourFileRouter"));
+    assert.ok(/prisma\.shopUser\.findFirst\(\{[\s\S]{0,120}?shopId: input\.shopId,\s*role: "OWNER"/.test(owner));
   });
 
   test("the bare authenticated-user middleware is gone", () => {

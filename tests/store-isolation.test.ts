@@ -81,6 +81,10 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
   "GET /api/admin/moderation": { policy: "admin" },
   "POST /api/admin/moderation/[productId]": { policy: "admin" },
   "GET /api/admin/agent-waitlist": { policy: "admin" },
+  "GET /api/admin/payment-documents/files/[fileId]": {
+    policy: "admin",
+    mustContain: ["openPaymentDocument(", 'actorRole: "ADMIN"'],
+  },
   "GET /api/admin/payouts": { policy: "admin" },
   "POST /api/admin/payouts": { policy: "admin" },
   "POST /api/admin/reviews": { policy: "admin" },
@@ -107,6 +111,23 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
   // The OWNER of the shop: bank details decide where money goes.
   "GET /api/shops/[slug]/payout-account": { policy: "shop-owner" },
   "PUT /api/shops/[slug]/payout-account": { policy: "shop-owner" },
+  // The OWNER of the shop: ID, bank and registration papers. Not the admin
+  // either; the admin reviews through /api/admin/payment-documents.
+  "GET /api/shops/[slug]/payment-documents": {
+    policy: "shop-owner",
+    shared: "lib/payment-documents.ts",
+    mustContain: ["paymentDocumentsOwnerAccess("],
+  },
+  "PUT /api/shops/[slug]/payment-documents": {
+    policy: "shop-owner",
+    shared: "lib/payment-documents.ts",
+    mustContain: ["paymentDocumentsOwnerAccess(", "asset.shopId !== owner.shopId", "asset.uploadedById !== owner.userId"],
+  },
+  "GET /api/shops/[slug]/payment-documents/files/[fileId]": {
+    policy: "shop-owner",
+    shared: "lib/payment-documents.ts",
+    mustContain: ["paymentDocumentsOwnerAccess(", "shopId: access.shopId"],
+  },
 
   // The signed-in account's own data, no shop named by the caller.
   "GET /api/orders": { policy: "self" },
@@ -316,9 +337,18 @@ function policyProblems(key: string, decision: RouteDecision, source: string): s
       if (decision.delegate) {
         const core = strip(read(decision.delegate));
         const routes = [...core.matchAll(/:\s*f\(/g)].length;
-        const guarded = [...core.matchAll(/\.middleware\(requireShopMember\)/g)].length;
+        // requireShopOwner is the stricter guard (payment documents): a
+        // member lookup that also requires role "OWNER".
+        const guarded = [...core.matchAll(/\.middleware\(requireShop(?:Member|Owner)\)/g)].length;
         if (routes === 0) problems.push("delegate defines no upload routes");
-        if (routes !== guarded) problems.push(`${routes} upload routes but ${guarded} use requireShopMember`);
+        if (routes !== guarded) problems.push(`${routes} upload routes but ${guarded} use requireShopMember/requireShopOwner`);
+        if (core.includes(".middleware(requireShopOwner)")) {
+          const ownerGuard = core.slice(core.indexOf("const requireShopOwner"));
+          if (!SESSION.test(ownerGuard)) problems.push("requireShopOwner takes no session");
+          if (!/prisma\.shopUser\.findFirst\([\s\S]{0,200}?shopId:\s*input\.shopId,\s*role:\s*"OWNER"/.test(ownerGuard)) {
+            problems.push("requireShopOwner does not look up the OWNER of the named shop");
+          }
+        }
         const guard = core.slice(core.indexOf("const requireShopMember"));
         if (!SESSION.test(guard)) problems.push("requireShopMember takes no session");
         if (!/prisma\.shopUser\.findFirst\([\s\S]{0,200}?shopId:\s*input\.shopId/.test(guard)) {
@@ -499,7 +529,10 @@ type Table =
   | "payout"
   | "moderationEvent"
   | "aiGeneration"
-  | "agentWaitlist";
+  | "agentWaitlist"
+  | "paymentDocumentApplication"
+  | "paymentDocumentFile"
+  | "paymentDocumentAccessLog";
 
 const TABLES: Table[] = [
   "user",
@@ -513,6 +546,9 @@ const TABLES: Table[] = [
   "moderationEvent",
   "aiGeneration",
   "agentWaitlist",
+  "paymentDocumentApplication",
+  "paymentDocumentFile",
+  "paymentDocumentAccessLog",
 ];
 
 let db: Record<Table, Row[]> = Object.fromEntries(TABLES.map((t) => [t, []])) as unknown as Record<Table, Row[]>;
@@ -808,6 +844,9 @@ function seed() {
     moderationEvent: [],
     aiGeneration: [],
     agentWaitlist: [{ id: "aw_1", email: "early@example.test", agentSlug: "customer-service", locale: "ar", createdAt: T0 }],
+    paymentDocumentApplication: [],
+    paymentDocumentFile: [],
+    paymentDocumentAccessLog: [],
   };
   writes.length = 0;
 }
@@ -1007,6 +1046,7 @@ before(async () => {
   const adminPayouts = await import("../app/api/admin/payouts/route.ts");
   H.adminPayoutsGET = adminPayouts.GET;
   H.adminAgentWaitlistGET = (await import("../app/api/admin/agent-waitlist/route.ts")).GET;
+  H.adminPaymentDocumentGET = (await import("../app/api/admin/payment-documents/files/[fileId]/route.ts")).GET;
   H.adminPayoutsPOST = adminPayouts.POST;
   H.adminReviewsPOST = (await import("../app/api/admin/reviews/route.ts")).POST;
   H.adminShopSalesPOST = (await import("../app/api/admin/shops/[shopId]/sales/route.ts")).POST;
@@ -1289,12 +1329,12 @@ describe("AI listing: generating for shop_b is refused before the provider is ca
 /* ----------------------------- uploads ------------------------------- */
 
 describe("uploads: the UploadThing middleware refuses another seller's shop", () => {
-  test("all four upload routes are guarded", () => {
-    assert.deepEqual(Object.keys(uploadRoutes).sort(), ["productFile", "productThumbnail", "shopCover", "shopLogo"]);
+  test("all five upload routes are guarded", () => {
+    assert.deepEqual(Object.keys(uploadRoutes).sort(), ["paymentDocument", "productFile", "productThumbnail", "shopCover", "shopLogo"]);
     for (const route of Object.values(uploadRoutes)) assert.equal(typeof route.middleware, "function");
   });
 
-  for (const name of ["productFile", "productThumbnail", "shopLogo", "shopCover"]) {
+  for (const name of ["productFile", "productThumbnail", "shopLogo", "shopCover", "paymentDocument"]) {
     test(`${name}: A naming shop_b is refused; A naming shop_a passes with A's id`, async () => {
       signIn(SELLER_A);
       const route = uploadRoutes[name];
@@ -1306,6 +1346,15 @@ describe("uploads: the UploadThing middleware refuses another seller's shop", ()
       assert.deepEqual(writes, []);
     });
   }
+
+  test("paymentDocument: a MEMBER of shop_a who is not its OWNER is refused", async () => {
+    db.shopUser.push({ id: "su_b_member_a", userId: "user_b", shopId: "shop_a", role: "MEMBER" });
+    signIn(SELLER_B);
+    await assert.rejects(uploadRoutes.paymentDocument.middleware({ input: { shopId: "shop_a" } }), FakeUploadThingError);
+    // The same person may still upload a product file there as a member.
+    assert.deepEqual(await uploadRoutes.productFile.middleware({ input: { shopId: "shop_a" } }), { userId: "user_b", shopId: "shop_a" });
+    signIn(null);
+  });
 });
 
 /* ------------------------------- admin ------------------------------- */
@@ -1322,6 +1371,8 @@ const ADMIN_CALLS: Record<string, () => Promise<Response>> = {
   "GET /api/admin/inspect/[productId]": () =>
     H.adminInspectGET(req("GET", "/api/admin/inspect/product_b"), ctx({ productId: "product_b" })),
   "GET /api/admin/agent-waitlist": () => H.adminAgentWaitlistGET(req("GET", "/api/admin/agent-waitlist")),
+  "GET /api/admin/payment-documents/files/[fileId]": () =>
+    H.adminPaymentDocumentGET(req("GET", "/api/admin/payment-documents/files/pdfile_b"), ctx({ fileId: "pdfile_b" })),
   "GET /api/admin/payouts": () => H.adminPayoutsGET(req("GET", "/api/admin/payouts")),
   "POST /api/admin/payouts": () =>
     H.adminPayoutsPOST(
