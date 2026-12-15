@@ -16,11 +16,10 @@ import {
 import { env } from "@/lib/env";
 import { payPalAccount, payPalConfig } from "@/lib/payments/paypal/config";
 import { sarToUsd } from "@/lib/payments/paypal/convert";
-import { PayPalCheckout } from "@/components/checkout/PayPalCheckout";
 import { currentCheckoutAccess } from "@/lib/payments/request-access";
 import { canonicalAmount } from "@/lib/payments/geidea/callback";
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary";
-import { DropInCheckout } from "@/components/checkout/DropInCheckout";
+import { CheckoutPayment } from "@/components/checkout/CheckoutPayment";
 import { PaymentAssurance } from "@/components/checkout/PaymentAssurance";
 import { redirectLegacyShopPath } from "@/lib/shop-slug-redirect";
 
@@ -196,19 +195,26 @@ export default async function CheckoutPage({
                 <p className="mt-1.5 text-sm text-gray-400">{t("founderTestAmountBody", { max: FOUNDER_TEST_MAX_SAR })}</p>
               </div>
             ) : (
-              <>
-                <DropInCheckout productId={product.id} productHref={productHref} scriptUrl={scriptUrl} />
-                {paypalOffer !== null && paypalOffer.amountUsd !== null && (
-                  <PayPalCheckout
-                    productId={product.id}
-                    clientId={paypalOffer.clientId}
-                    amountUsd={paypalOffer.amountUsd}
-                    amountSar={paypalOffer.amountSar}
-                    sarPerUsd={paypalOffer.sarPerUsd}
-                    sandbox={paypalOffer.sandbox}
-                  />
-                )}
-              </>
+              <CheckoutPayment
+                productId={product.id}
+                productHref={productHref}
+                scriptUrl={scriptUrl}
+                currency={product.currency}
+                // The discount field is offered only where a code could apply:
+                // a SAR price the checkout route would accept.
+                priceSar={product.currency === "SAR" ? amountSar : null}
+                paypal={
+                  paypalOffer !== null && paypalOffer.amountUsd !== null
+                    ? {
+                        clientId: paypalOffer.clientId,
+                        amountUsd: paypalOffer.amountUsd,
+                        amountSar: paypalOffer.amountSar,
+                        sarPerUsd: paypalOffer.sarPerUsd,
+                        sandbox: paypalOffer.sandbox,
+                      }
+                    : null
+                }
+              />
             )}
 
             <PaymentAssurance />

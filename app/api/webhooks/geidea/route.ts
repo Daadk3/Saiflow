@@ -84,6 +84,7 @@ import {
   providerStatusSummary,
 } from "@/lib/payments/geidea/callback";
 import type { GeideaCallbackPayload } from "@/lib/payments/geidea/callback";
+import { DISCOUNT_SESSION_SELECT, countDiscountUse, orderDiscountFields } from "@/lib/discounts/fulfil";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -137,6 +138,7 @@ const SESSION_SELECT = {
   buyerEmail: true,
   buyerName: true,
   founderTest: true,
+  ...DISCOUNT_SESSION_SELECT,
 } as const;
 
 async function loadSession(merchantReferenceId: string) {
@@ -522,9 +524,16 @@ async function fulfil(
           commissionVersion: split.version,
           // A founder's own check (lib/payments/live-mode): never revenue, never paid out.
           founderTest: session.founderTest,
+          // The discount the attempt was made with, if any. `price` and
+          // the split above are already the amount actually paid.
+          ...orderDiscountFields(session),
         },
         select: { id: true },
       });
+      // The payment is confirmed and this caller claimed the attempt: the
+      // code's one use is counted here, in the same transaction, and
+      // nowhere else.
+      await countDiscountUse(tx, session);
 
       return {
         kind: "fulfilled",

@@ -494,6 +494,11 @@ describe("the migration is additive and matches the schema", () => {
       chargeAmount: "DECIMAL(10,2)",
       chargeCurrency: "TEXT",
       chargeRate: "DECIMAL(10,4)",
+      // Discount codes (20261215120000_discount_codes): why `amount` is below
+      // the product's price. Nullable; an attempt at full price leaves them NULL.
+      discountCodeId: "TEXT",
+      originalAmount: "DECIMAL(10,2)",
+      discountAmount: "DECIMAL(10,2)",
     }, "the attempt columns are nullable with no default; the founder-test flag defaults to false");
 
     assert.equal(columns.get("id"), "TEXT NOT NULL");

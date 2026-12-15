@@ -49,7 +49,21 @@ interface ProductRow {
   fileKey: string | null;
   fileScanStatus: string;
   fileScanKey: string | null;
+  /** The product's own shop: the only shop whose discount codes may apply. */
+  shopId: string;
   shop: { isActive: boolean; salesEnabled: boolean; slug: string };
+}
+
+interface CodeRow {
+  id: string;
+  shopId: string;
+  code: string;
+  percentOff: number;
+  productId: string | null;
+  maxUses: number | null;
+  usedCount: number;
+  expiresAt: Date | null;
+  active: boolean;
 }
 
 interface AttemptRow extends Record<string, unknown> {
@@ -57,7 +71,7 @@ interface AttemptRow extends Record<string, unknown> {
   status: string;
 }
 
-const db: { product: ProductRow | null; attempts: AttemptRow[] } = { product: null, attempts: [] };
+const db: { product: ProductRow | null; attempts: AttemptRow[]; codes: CodeRow[] } = { product: null, attempts: [], codes: [] };
 /** Lets a test stage a race: what the lookup sees before the insert. */
 let findUniqueOverride: ((where: Record<string, unknown>) => unknown) | null = null;
 /** Lets a test make the attempt insert itself fail. */
@@ -165,6 +179,19 @@ const fakePrisma = {
       throw new Error("checkout must never create an Order");
     },
   },
+  discountCode: {
+    // Only ever by the table's unique key: this shop's code of that name.
+    findUnique: async ({ where }: { where: { shopId_code: { shopId: string; code: string } } }) => {
+      ops.push("discountCode.findUnique");
+      const { shopId, code } = where.shopId_code;
+      const row = db.codes.find((c) => c.shopId === shopId && c.code === code);
+      return row ? { ...row } : null;
+    },
+    updateMany: async () => {
+      ops.push("discountCode.updateMany");
+      throw new Error("checkout must never count a discount code as used");
+    },
+  },
 };
 
 let POST: (req: Request) => Promise<Response>;
@@ -231,6 +258,7 @@ const product = (over: Partial<ProductRow> = {}): ProductRow => ({
   fileKey: KEY,
   fileScanStatus: "SAFE",
   fileScanKey: KEY,
+  shopId: "shop_1",
   shop: { isActive: true, salesEnabled: true, slug: "my-shop" },
   ...over,
 });
@@ -238,6 +266,7 @@ const product = (over: Partial<ProductRow> = {}): ProductRow => ({
 function reset() {
   db.product = product();
   db.attempts = [];
+  db.codes = [];
   findUniqueOverride = null;
   createError = null;
   beforeUpdate = null;
@@ -458,7 +487,15 @@ describe("the browser controls nothing but which product, and where its receipt 
 
   test("the route reads only productId, the receipt address and the buyer name from the body, structurally", () => {
     const src = readFileSync(new URL("../app/api/checkout/route.ts", import.meta.url), "utf8");
-    assert.ok(src.includes("const { productId, buyerEmail: submittedEmail, buyerName: submittedName } = await req.json();"));
+    assert.match(
+      src,
+      /const \{\s*productId,\s*buyerEmail: submittedEmail,\s*buyerName: submittedName,\s*discountCode: submittedCode,\s*\} = await req\.json\(\);/
+    );
+    // The discount code is only ever text handed to the shared lookup
+    // (lib/discounts): asked "is there one", then resolved. Never an amount.
+    assert.equal(src.split("submittedCode").length - 1, 3, "the submitted code is used only through the shared rule");
+    assert.ok(src.includes("hasCode(submittedCode)"));
+    assert.ok(src.includes("rawCode: submittedCode,"));
     assert.ok(src.includes("const buyerEmail = normalizeBuyerEmail(submittedEmail);"));
     assert.ok(src.includes("const buyerName = normalizeBuyerName(submittedName);"));
     assert.equal(src.split("submittedEmail").length - 1, 2, "the submitted address is used only through the shared rule");
@@ -1865,5 +1902,138 @@ describe("a resume trusts the attempt's row and the product's row, never the bro
     assert.equal(res.status, 404);
     assert.equal(sessionCalls.length, 0);
     assert.equal(db.attempts.length, 0);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Discount codes                                                      */
+/* ------------------------------------------------------------------ */
+
+describe("a discount code lowers what the server charges, and only the server decides by how much", () => {
+  const code = (over: Partial<CodeRow> = {}): CodeRow => ({
+    id: "dc_1",
+    shopId: "shop_1",
+    code: "WELCOME10",
+    percentOff: 10,
+    productId: null,
+    maxUses: null,
+    usedCount: 0,
+    expiresAt: null,
+    active: true,
+    ...over,
+  });
+  const BODY = { productId: "prod_1", buyerEmail: "buyer@example.com" };
+  const INVALID = { error: "invalid_discount", message: "This code isn't valid." };
+
+  test("a valid code: the attempt and the provider session are for the discounted amount", async () => {
+    db.codes = [code()];
+    const res = await checkout({ ...BODY, discountCode: "welcome10" });
+    assert.equal(res.status, 200);
+    // 49.00 less 10% is 44.10.
+    assert.equal(String(attempt().amount), "44.10", "the attempt records what will be charged");
+    assert.equal(attempt().originalAmount, "49.00");
+    assert.equal(attempt().discountAmount, "4.90");
+    assert.equal(attempt().discountCodeId, "dc_1");
+    assert.equal(sessionCalls.length, 1);
+    assert.equal(sessionCalls[0].amount, "44.10", "the provider is asked for the discounted amount");
+    assert.equal(sessionCalls[0].currency, "SAR");
+  });
+
+  test("applying a code and starting a checkout never counts a use", async () => {
+    db.codes = [code({ maxUses: 1 })];
+    await checkout({ ...BODY, discountCode: "WELCOME10" });
+    await checkout({ ...BODY, discountCode: "WELCOME10" });
+    assert.equal(db.codes[0].usedCount, 0);
+    assert.ok(!ops.includes("discountCode.updateMany"));
+    assert.ok(!ops.includes("order.create"));
+  });
+
+  test("a price or amount sent by the browser is ignored, with or without a code", async () => {
+    db.codes = [code()];
+    const forged = { amount: "1.00", price: 1, finalAmount: "1.00", discountAmount: "48.00", percentOff: 99, originalAmount: "1.00" };
+    await checkout({ ...BODY, ...forged, discountCode: "WELCOME10" });
+    assert.equal(sessionCalls[0].amount, "44.10");
+    reset();
+    await checkout({ ...BODY, ...forged });
+    assert.equal(sessionCalls[0].amount, "49.00");
+    assert.equal(attempt().discountCodeId ?? null, null);
+  });
+
+  test("no code, or a blank one, is the full price and looks nothing up", async () => {
+    db.codes = [code()];
+    for (const discountCode of [undefined, "", "   "]) {
+      reset();
+      db.codes = [code()];
+      const res = await checkout({ ...BODY, discountCode });
+      assert.equal(res.status, 200);
+      assert.equal(sessionCalls[0].amount, "49.00");
+      assert.ok(!ops.includes("discountCode.findUnique"));
+      assert.equal(attempt().originalAmount ?? null, null);
+    }
+  });
+
+  test("every refused code gets the same answer, records no attempt and asks the provider nothing", async () => {
+    const past = new Date(Date.now() - 60_000);
+    const cases: [string, CodeRow[], unknown][] = [
+      ["unknown code", [code()], "NOPE2026"],
+      ["expired", [code({ expiresAt: past })], "WELCOME10"],
+      ["used up", [code({ maxUses: 3, usedCount: 3 })], "WELCOME10"],
+      ["another shop's code", [code({ shopId: "shop_2" })], "WELCOME10"],
+      ["a code for another product", [code({ productId: "prod_other" })], "WELCOME10"],
+      ["turned off", [code({ active: false })], "WELCOME10"],
+      ["100% off leaves nothing to pay", [code({ percentOff: 100 })], "WELCOME10"],
+      ["not text", [code()], 42],
+      ["malformed", [code()], "'; DROP TABLE--"],
+      ["too long", [code()], "A".repeat(200)],
+    ];
+    for (const [name, codes, discountCode] of cases) {
+      reset();
+      db.codes = codes;
+      const res = await checkout({ ...BODY, discountCode });
+      assert.equal(res.status, 400, name);
+      assert.deepEqual(res.body, INVALID, `${name}: one generic answer`);
+      assertNoAttemptAndNoGeidea();
+    }
+  });
+
+  test("a code for this product, and a code with uses left, both apply", async () => {
+    db.codes = [code({ productId: "prod_1", maxUses: 3, usedCount: 2, expiresAt: new Date(Date.now() + 60_000) })];
+    const res = await checkout({ ...BODY, discountCode: "WELCOME10" });
+    assert.equal(res.status, 200);
+    assert.equal(sessionCalls[0].amount, "44.10");
+  });
+
+  test("the discount is rounded half up to the halala and the buyer pays the exact remainder", async () => {
+    db.product = product({ price: new FakeDecimal("19.99") });
+    db.codes = [code({ percentOff: 15 })];
+    await checkout({ ...BODY, discountCode: "WELCOME10" });
+    // 15% of 1999 halalas is 299.85, which rounds to 300.
+    assert.equal(attempt().discountAmount, "3.00");
+    assert.equal(sessionCalls[0].amount, "16.99");
+  });
+
+  test("one browser, one payable session: the same code resumes it, a different price does not start a second", async () => {
+    db.codes = [code()];
+    // A session that has not expired yet, so it can be resumed.
+    state.createResult = liveSession;
+    const cookie = `${IDENTITY_COOKIE}=${randomBytes(32).toString("base64url")}`;
+    const first = await checkout({ ...BODY, discountCode: "WELCOME10" }, { cookie });
+    assert.equal(first.status, 200);
+    const again = await checkout({ ...BODY, discountCode: "WELCOME10" }, { cookie });
+    assert.equal(again.status, 200);
+    assert.equal(sessionCalls.length, 1, "the same session is resumed");
+
+    const withoutCode = await checkout(BODY, { cookie });
+    assert.equal(withoutCode.status, 409);
+    assert.equal(withoutCode.body.error, "attempt_open");
+    assert.equal(sessionCalls.length, 1, "no second payable session at another price");
+    assert.equal(db.attempts.length, 1);
+  });
+
+  test("the code is checked against the product row's own shop, structurally", () => {
+    const src = readFileSync(new URL("../app/api/checkout/route.ts", import.meta.url), "utf8");
+    assert.match(src, /resolveDiscount\(\{\s*shopId: product\.shopId,\s*productId: product\.id,\s*price: product\.price,\s*rawCode: submittedCode,\s*\}\)/);
+    assert.ok(src.includes("rateLimiters.discountCheck(getClientIp(req))"));
+    assert.ok(src.includes("amount: discount === null ? product.price : discount.finalAmount,"));
   });
 });

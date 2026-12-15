@@ -35,6 +35,7 @@ import { receiptAccessUrl, receiptDownloadUrl } from "@/lib/download-links";
 import { reviewPageUrl } from "@/lib/review-links";
 import { canonicalAmount } from "@/lib/payments/geidea/callback";
 import { captureVerdict, type PayPalOrderView } from "@/lib/payments/paypal/verify";
+import { DISCOUNT_SESSION_SELECT, countDiscountUse, orderDiscountFields } from "@/lib/discounts/fulfil";
 
 export const PAYPAL_SESSION_SELECT = {
   id: true,
@@ -51,6 +52,7 @@ export const PAYPAL_SESSION_SELECT = {
   buyerEmail: true,
   buyerName: true,
   founderTest: true,
+  ...DISCOUNT_SESSION_SELECT,
 } as const;
 
 export interface PayPalSession {
@@ -68,6 +70,10 @@ export interface PayPalSession {
   buyerEmail: string | null;
   buyerName: string | null;
   founderTest: boolean;
+  /** Absent or null at full price (lib/discounts/fulfil). */
+  discountCodeId?: string | null;
+  originalAmount?: Prisma.Decimal | null;
+  discountAmount?: Prisma.Decimal | null;
 }
 
 export type SettleResult =
@@ -248,9 +254,13 @@ async function fulfil(
           commissionRateBps: split.rateBps,
           commissionVersion: split.version,
           founderTest: session.founderTest,
+          ...orderDiscountFields(session),
         },
         select: { id: true },
       });
+      // The payment is confirmed and this caller claimed the attempt: the
+      // code's one use is counted here, in the same transaction.
+      await countDiscountUse(tx, session);
       return {
         kind: "fulfilled",
         orderId: created.id,

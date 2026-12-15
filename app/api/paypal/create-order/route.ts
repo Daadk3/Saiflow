@@ -6,7 +6,10 @@
  *
  *   - every checkout gate runs first (lib/payments/paypal/gate), including
  *     PRE_LAUNCH_MODE, LIVE_PAYMENTS_MODE and the founder-test cap;
- *   - the body contributes only productId, buyerEmail and buyerName;
+ *   - the body contributes only productId, buyerEmail, buyerName and an
+ *     optional discountCode, which is only the code's text: the server
+ *     looks it up for the product's own shop, recomputes the SAR amount
+ *     (lib/discounts) and converts THAT to USD at the fixed rate;
  *   - a PaymentSession is written BEFORE PayPal is asked, recording the SAR
  *     price, the USD amount PayPal will be asked for, and the fixed rate;
  *   - this is an attempt, never a purchase. Only a verified capture
@@ -27,6 +30,9 @@ import { createOrder, PayPalError } from "@/lib/payments/paypal/client";
 import { decodePayPalOrder } from "@/lib/payments/paypal/verify";
 import { payPalAccessGate, payPalSellable } from "@/lib/payments/paypal/gate";
 import { payPalLog } from "@/lib/payments/paypal/fulfil";
+import { sarToUsd } from "@/lib/payments/paypal/convert";
+import { hasCode } from "@/lib/discounts/code";
+import { INVALID_DISCOUNT, attemptDiscountFields, resolveDiscount, type AppliedDiscount } from "@/lib/discounts/resolve";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -79,6 +85,42 @@ export async function POST(req: Request) {
     }
     const { product } = sellable;
 
+    // DISCOUNT CODE, exactly as in the card checkout route: the same lookup,
+    // the same rules, one generic refusal. The discounted SAR amount is then
+    // converted to USD with the same fixed rate and the same converter.
+    let amountSar = product.amountSar;
+    let amountUsd = product.amountUsd;
+    let discount: AppliedDiscount | null = null;
+    if (hasCode(body.discountCode)) {
+      if (
+        !rateLimiters.discountCheck(getClientIp(req)).success ||
+        !rateLimiters.discountCheckShop(product.shopId).success
+      ) {
+        return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+      }
+      const resolved = await resolveDiscount({
+        shopId: product.shopId,
+        productId: product.id,
+        price: product.price,
+        rawCode: body.discountCode,
+      });
+      if (resolved.kind === "invalid") {
+        payPalLog("create", "log", "refused", { reason: "discount", detail: resolved.reason, product: product.id });
+        return NextResponse.json({ error: INVALID_DISCOUNT, message: "This code isn't valid." }, { status: 400 });
+      }
+      const discountedUsd = sarToUsd(resolved.discount.finalAmount, gate.config.sarPerUsd);
+      if (discountedUsd === null) {
+        payPalLog("create", "warn", "refused", { reason: "conversion", product: product.id });
+        return NextResponse.json(
+          { error: "not_available", message: "This product is not available for purchase." },
+          { status: 400 }
+        );
+      }
+      discount = resolved.discount;
+      amountSar = discount.finalAmount;
+      amountUsd = discountedUsd;
+    }
+
     const merchantReferenceId = randomUUID();
     let attempt: { id: string };
     try {
@@ -87,9 +129,12 @@ export async function POST(req: Request) {
           merchantReferenceId,
           provider: "PAYPAL",
           productId: product.id,
-          amount: product.amountSar,
+          // The SAR amount actually sold for (the price, less a valid code):
+          // the Order, the commission and the payout are computed from it.
+          amount: amountSar,
+          ...attemptDiscountFields(discount),
           currency: "SAR",
-          chargeAmount: product.amountUsd,
+          chargeAmount: amountUsd,
           chargeCurrency: "USD",
           chargeRate: gate.config.sarPerUsd,
           environment: gate.environment,
@@ -113,7 +158,7 @@ export async function POST(req: Request) {
       const view = decodePayPalOrder(
         await createOrder(gate.config, {
           merchantReferenceId,
-          amountUsd: product.amountUsd,
+          amountUsd,
           description: product.name,
           locale: locale(req),
         })
@@ -150,7 +195,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       orderId,
-      amountUsd: product.amountUsd,
+      amountUsd,
       currency: "USD",
       statusPath: `/success?ref=${encodeURIComponent(merchantReferenceId)}`,
     });

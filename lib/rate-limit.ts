@@ -202,6 +202,18 @@ export const rateLimiters = {
   agentWaitlist: (ip: string) =>
     rateLimit(`agent-waitlist:${ip}`, { windowMs: 60 * 60 * 1000, maxRequests: 5 }),
 
+  // Discount code checks (the checkout page's Apply button, and any checkout
+  // request that carries a code): 20 per 10 minutes per address. A buyer
+  // applies one code and pays; guessing codes needs thousands of tries. The
+  // answer to a wrong code is the same whatever was wrong with it.
+  discountCheck: (ip: string) =>
+    rateLimit(`discount-check:${ip}`, { windowMs: 10 * 60 * 1000, maxRequests: 20 }),
+
+  // The same guesses spread over many addresses still land on one shop:
+  // 300 checks per 10 minutes per shop, far above real use.
+  discountCheckShop: (shopId: string) =>
+    rateLimit(`discount-check-shop:${shopId}`, { windowMs: 10 * 60 * 1000, maxRequests: 300 }),
+
   agentWaitlistEmail: (email: string) =>
     rateLimit(`agent-waitlist-email:${email}`, { windowMs: 60 * 60 * 1000, maxRequests: 5 }),
 };

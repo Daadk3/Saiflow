@@ -49,7 +49,7 @@ test("the banner sits right under the title, before the product and the card for
   const banner = page.indexOf("{testMode && (");
   assert.ok(banner > page.indexOf("{t(\"title\")}</h1>"), "after the title");
   assert.ok(banner < page.indexOf("<CheckoutSummary"), "before the product summary");
-  assert.ok(banner < page.indexOf("<DropInCheckout"), "before the card form");
+  assert.ok(banner < page.indexOf("<CheckoutPayment"), "before the card form");
   const block = page.slice(banner, page.indexOf("</div>", banner));
   assert.match(block, /role="note"/);
   assert.match(block, /t\("testModeTitle"\)/);
