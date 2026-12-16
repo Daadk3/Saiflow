@@ -127,7 +127,7 @@ export interface CheckoutReply {
 /** The browser, as the controller sees it. */
 export interface DropInHost {
   /** POST JSON to SaiFlow's checkout route. Rejects only on transport failure. */
-  post(url: string, body: { productId: string; buyerEmail: string; buyerName: string }): Promise<CheckoutReply>;
+  post(url: string, body: { productId: string; buyerEmail: string; buyerName: string; discountCode?: string }): Promise<CheckoutReply>;
   navigate(url: string): void;
   replace(url: string): void;
   search(): string;
@@ -200,7 +200,9 @@ export function createDropInController(
   buyerName: string,
   scriptUrl: string | null,
   host: DropInHost,
-  onState: (state: PanelState) => void
+  onState: (state: PanelState) => void,
+  /** A discount code the page already previewed; only its text, re-checked by the server. */
+  discountCode: string | null = null
 ): DropInController {
   mounts += 1;
   const containerId = dropInContainerId(`${mounts}-${host.nonce()}`);
@@ -267,7 +269,9 @@ export function createDropInController(
       if (disposed || settled !== null) return null;
       let reply: CheckoutReply;
       try {
-        reply = await host.post(url, { productId, buyerEmail, buyerName });
+        // The code's text only, and only when one was applied. The server
+        // looks it up and computes the amount itself.
+        reply = await host.post(url, { productId, buyerEmail, buyerName, ...(discountCode ? { discountCode } : {}) });
       } catch {
         if (!disposed && settled === null) emit({ kind: "unavailable", problem: "service" });
         return null;

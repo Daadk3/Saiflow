@@ -185,15 +185,21 @@ export function DropInCheckout({
   productId,
   productHref,
   scriptUrl,
+  discountCode = null,
+  onStarted,
 }: {
   productId: string;
   productHref: string;
+  /** An applied discount code's text, or null. The server re-checks it and sets the amount. */
+  discountCode?: string | null;
+  /** Called once the buyer continues to payment: from then on a session may exist. */
+  onStarted?: () => void;
   /** Geidea's library, derived by the page's server from configuration; null if it cannot be served. */
   scriptUrl: string | null;
 }) {
   const t = useTranslations("checkout");
   const [resumeChecked, setResumeChecked] = useState(false);
-  const [buyer, setBuyer] = useState<{ email: string; name: string } | null>(null);
+  const [buyer, setBuyer] = useState<{ email: string; name: string; discountCode: string | null } | null>(null);
   const [emailDraft, setEmailDraft] = useState("");
   const [nameDraft, setNameDraft] = useState("");
   const [emailInvalid, setEmailInvalid] = useState(false);
@@ -221,7 +227,9 @@ export function DropInCheckout({
     // callback, so React's development double-mount disposes the first
     // before it starts and exactly one session is requested per page, in
     // development and in production alike.
-    const instance = createDropInController(productId, buyer.email, buyer.name, scriptUrl, browserHost(), setState);
+    // The code as it was when the buyer continued; the page locks it then,
+    // so one payment form is only ever asked for under one code.
+    const instance = createDropInController(productId, buyer.email, buyer.name, scriptUrl, browserHost(), setState, buyer.discountCode);
     controller.current = instance;
     // This mount's own container. Set here, after mount, rather than
     // rendered, so the server's HTML never carries an id the browser then
@@ -246,7 +254,8 @@ export function DropInCheckout({
     if (email === null || name === null) return;
     storage(() => window.sessionStorage.setItem(EMAIL_STORAGE_KEY, email), undefined);
     storage(() => window.sessionStorage.setItem(NAME_STORAGE_KEY, name), undefined);
-    setBuyer({ email, name });
+    onStarted?.();
+    setBuyer({ email, name, discountCode });
   }
 
   if (!resumeChecked) {

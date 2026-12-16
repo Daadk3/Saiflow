@@ -79,16 +79,27 @@ interface SessionRow {
   /** Read by checkout, never by the callback; present here to show that. */
   expiresAt?: Date | null;
   currentAttemptKey?: string | null;
+  /** The discount the attempt was made with (lib/discounts); absent at full price. */
+  discountCodeId?: string | null;
+  originalAmount?: unknown;
+  discountAmount?: unknown;
 }
 
 interface OrderRow extends Record<string, unknown> {
   id: string;
 }
 
-const db: { sessions: SessionRow[]; orders: OrderRow[]; products: Map<string, { name: string }> } = {
+const db: {
+  sessions: SessionRow[];
+  orders: OrderRow[];
+  products: Map<string, { name: string }>;
+  /** Discount codes by id: only their use counter matters to the callback. */
+  codes: { id: string; usedCount: number }[];
+} = {
   sessions: [],
   orders: [],
   products: new Map(),
+  codes: [],
 };
 const writes: { model: string; op: string; data: Record<string, unknown>; inTransaction: boolean }[] = [];
 const logs: string[] = [];
@@ -178,14 +189,32 @@ const fake = {
       return product ? { name: product.name } : null;
     },
   },
+  discountCode: {
+    updateMany: async ({ where, data }: { where: { id: string }; data: { usedCount: { increment: number } } }) => {
+      writes.push({ model: "discountCode", op: "updateMany", data, inTransaction });
+      let count = 0;
+      for (const row of db.codes) {
+        if (row.id === where.id) {
+          row.usedCount += data.usedCount.increment;
+          count++;
+        }
+      }
+      return { count };
+    },
+  },
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-    const snapshot = { sessions: db.sessions.map((s) => ({ ...s })), orders: db.orders.map((o) => ({ ...o })) };
+    const snapshot = {
+      sessions: db.sessions.map((s) => ({ ...s })),
+      orders: db.orders.map((o) => ({ ...o })),
+      codes: db.codes.map((c) => ({ ...c })),
+    };
     inTransaction = true;
     try {
       return await fn(fake);
     } catch (error) {
       db.sessions = snapshot.sessions;
       db.orders = snapshot.orders;
+      db.codes = snapshot.codes;
       throw error;
     } finally {
       inTransaction = false;
@@ -443,6 +472,7 @@ function paidInquiry(orderId: string) {
 function reset() {
   db.sessions = [];
   db.orders = [];
+  db.codes = [];
   db.products = new Map([[PRODUCT_ID, { name: "Arabic Templates Pack" }]]);
   writes.length = 0;
   emails.length = 0;
@@ -1306,5 +1336,116 @@ describe("a success whose callback arrives more than 30 minutes after the sessio
     assert.equal(db.orders[0].merchantReferenceId, REF);
     assert.equal(session().status, "PAID");
     assert.equal(session().currentAttemptKey, key);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Discount codes                                                      */
+/* ------------------------------------------------------------------ */
+
+describe("a discount code is counted as used only when the payment is confirmed", () => {
+  /** A 2.00 SAR product bought with a 50% code: the attempt is for 1.00, which is what the callback reports. */
+  const discounted = (over: Partial<SessionRow> = {}) =>
+    seed({ amount: "1.00", originalAmount: "2.00", discountAmount: "1.00", discountCodeId: "dc_1", ...over });
+  const uses = () => db.codes[0].usedCount;
+  beforeEach(() => {
+    db.codes = [{ id: "dc_1", usedCount: 0 }];
+  });
+
+  test("a confirmed payment counts one use, in the same transaction as the Order", async () => {
+    discounted();
+    const res = await post(callback());
+    assert.equal(res.body.result, "fulfilled");
+    assert.equal(uses(), 1);
+    const write = writes.find((w) => w.model === "discountCode")!;
+    assert.equal(write.inTransaction, true);
+    assert.deepEqual(write.data, { usedCount: { increment: 1 } });
+    assert.ok(
+      writes.findIndex((w) => w.model === "discountCode") > writes.findIndex((w) => w.model === "order"),
+      "after the Order exists"
+    );
+  });
+
+  test("the Order records the discount, and its price is what was actually paid", async () => {
+    discounted();
+    await post(callback());
+    const row = db.orders[0];
+    assert.equal(row.price, "1.00");
+    assert.equal(row.discountCodeId, "dc_1");
+    assert.equal(row.originalAmount, "2.00");
+    assert.equal(row.discountAmount, "1.00");
+  });
+
+  test("SaiFlow's commission and the seller's share are computed on the discounted amount", async () => {
+    discounted();
+    await post(callback());
+    const row = db.orders[0];
+    assert.equal(row.grossAmount, "1.00", "gross is what the buyer paid, not the 2.00 list price");
+    assert.equal(row.platformFeeAmount, "0.07");
+    assert.equal(row.sellerNetAmount, "0.93");
+    const paid = saleBreakdown("1.00")!;
+    const list = saleBreakdown("2.00")!;
+    assert.equal(row.platformFeeAmount, fromHalalas(paid.commissionHalalas));
+    assert.notEqual(row.platformFeeAmount, fromHalalas(list.commissionHalalas));
+  });
+
+  test("a repeated delivery of the same paid callback does not count a second use", async () => {
+    discounted();
+    await post(callback());
+    const res = await post(callback());
+    assert.equal(res.body.result, "already_fulfilled");
+    assert.equal(uses(), 1);
+    assert.equal(db.orders.length, 1);
+  });
+
+  test("a declined, cancelled or expired payment counts nothing", async () => {
+    for (const body of [
+      failedCallback(),
+      cancelledCallback(),
+      callback({ order: { status: "Expired", detailedStatus: "Expired" }, pay: null }),
+    ]) {
+      reset();
+      db.codes = [{ id: "dc_1", usedCount: 0 }];
+      discounted();
+      await post(body);
+      assert.equal(db.orders.length, 0);
+      assert.equal(uses(), 0);
+      assert.ok(!writes.some((w) => w.model === "discountCode"));
+    }
+  });
+
+  test("a callback that is refused (wrong amount: the full price instead of the discounted one) counts nothing", async () => {
+    discounted();
+    const res = await post(callback({ order: { amount: "2.00" }, pay: { amount: "2.00" } }));
+    assert.notEqual(res.body.result, "fulfilled");
+    assert.equal(db.orders.length, 0);
+    assert.equal(uses(), 0);
+  });
+
+  test("a fulfilment that rolls back takes its use back with it", async () => {
+    discounted();
+    db.orders.push({ id: "order_other", merchantReferenceId: OTHER_REF, paymentProvider: "GEIDEA", providerOrderId: ORDER_ID });
+    const res = await post(callback());
+    assert.deepEqual(res.body, { received: true, result: "already_fulfilled" });
+    assert.equal(uses(), 0);
+  });
+
+  test("an order at full price touches no discount code and carries no discount fields", async () => {
+    seed();
+    await post(callback());
+    assert.ok(!writes.some((w) => w.model === "discountCode"));
+    assert.equal(uses(), 0);
+    const row = db.orders[0];
+    for (const key of ["discountCodeId", "originalAmount", "discountAmount"]) assert.ok(!(key in row), key);
+  });
+
+  test("the use is counted inside the fulfilment transaction, after the claim, and nowhere else in the route", () => {
+    const route = readFileSync(new URL("../app/api/webhooks/geidea/route.ts", import.meta.url), "utf8");
+    assert.equal(route.split("countDiscountUse(").length - 1, 1);
+    const tx = route.indexOf("prisma.$transaction(");
+    const claim = route.indexOf("claimed.count !== 1", tx);
+    const create = route.indexOf("tx.order.create(", tx);
+    const count = route.indexOf("await countDiscountUse(tx, session);", tx);
+    assert.ok(tx > 0 && claim > tx && create > claim && count > create);
   });
 });

@@ -103,8 +103,11 @@ export function PayPalCheckout({
   amountSar,
   sarPerUsd,
   sandbox,
+  discountCode = null,
 }: {
   productId: string;
+  /** An applied discount code's text, or null. The server re-checks it and sets the amount. */
+  discountCode?: string | null;
   /** PayPal's public client id, handed over by the page's server. */
   clientId: string;
   amountUsd: string;
@@ -121,6 +124,12 @@ export function PayPalCheckout({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const buyer = useRef({ name: "", email: "" });
+  // Read when the order is created, so the button never has to be rebuilt
+  // when a code is applied or removed.
+  const discount = useRef<string | null>(discountCode);
+  useEffect(() => {
+    discount.current = discountCode;
+  }, [discountCode]);
   const statusPath = useRef<string | null>(null);
   const container = useRef<HTMLDivElement | null>(null);
 
@@ -175,7 +184,12 @@ export function PayPalCheckout({
             const response = await fetch("/api/paypal/create-order", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ productId, buyerEmail: buyer.current.email, buyerName: buyer.current.name }),
+              body: JSON.stringify({
+                productId,
+                buyerEmail: buyer.current.email,
+                buyerName: buyer.current.name,
+                ...(discount.current ? { discountCode: discount.current } : {}),
+              }),
             });
             const body = (await response.json().catch(() => null)) as { orderId?: string; statusPath?: string } | null;
             if (!response.ok || !body?.orderId) throw new Error("create_failed");

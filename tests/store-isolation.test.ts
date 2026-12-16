@@ -104,6 +104,24 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
   "GET /api/uploadthing": { policy: "shop-member", delegate: "app/api/uploadthing/core.ts" },
   "POST /api/uploadthing": { policy: "shop-member", delegate: "app/api/uploadthing/core.ts" },
 
+  // Discount codes: the shop's members manage; an admin may list (read only).
+  // The session, the membership check and the refusals live in the shared helper.
+  "GET /api/shops/[slug]/discount-codes": {
+    policy: "shop-member",
+    shared: "lib/discounts/access.ts",
+    mustContain: ['discountAccess(slug, "view")', "where: { shopId: access.shopId }"],
+  },
+  "POST /api/shops/[slug]/discount-codes": {
+    policy: "shop-member",
+    shared: "lib/discounts/access.ts",
+    mustContain: ['discountAccess(slug, "manage")', "where: { id: productId, shopId: access.shopId }"],
+  },
+  "PATCH /api/shops/[slug]/discount-codes/[id]": {
+    policy: "shop-member",
+    shared: "lib/discounts/access.ts",
+    mustContain: ['discountAccess(slug, "manage")', "where: { id, shopId: access.shopId }"],
+  },
+
   // The OWNER of the shop: bank details decide where money goes.
   "GET /api/shops/[slug]/payout-account": { policy: "shop-owner" },
   "PUT /api/shops/[slug]/payout-account": { policy: "shop-owner" },
@@ -114,6 +132,12 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
   "POST /api/shops": { policy: "self", mustContain: ["userId: user.id", "openStoreForOwner("] },
 
   // No account check, on purpose.
+  "POST /api/discount-codes/check": {
+    policy: "public",
+    reason: "checkout preview for a guest buyer: writes nothing, one generic refusal, rate limited",
+    mustContain: ["rateLimiters.discountCheck(", "rateLimiters.discountCheckShop(", "resolveDiscount("],
+    mustNotContain: [".create(", ".update", "resolved.reason"],
+  },
   "GET /api/auth/[...nextauth]": { policy: "public", reason: "NextAuth sign-in flow" },
   "POST /api/auth/[...nextauth]": { policy: "public", reason: "NextAuth sign-in flow" },
   "POST /api/auth/forgot-password": { policy: "public", reason: "auth flow: request a reset email", mustContain: ["rateLimiters.passwordReset("] },
