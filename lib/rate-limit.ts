@@ -216,4 +216,19 @@ export const rateLimiters = {
 
   agentWaitlistEmail: (email: string) =>
     rateLimit(`agent-waitlist-email:${email}`, { windowMs: 60 * 60 * 1000, maxRequests: 5 }),
+
+  // Hosted مجيب public chat (/a/<slug>): 20 messages per 10 minutes per
+  // address, and 60 per 10 minutes per agent instance however many
+  // addresses ask. In memory and per serverless instance, so this shapes
+  // traffic only. The spend control is in the database: the quota and the
+  // daily ceiling in lib/hosted-agents/quota.
+  hostedAgentIp: (ip: string) =>
+    rateLimit(`hosted-agent-ip:${ip}`, { windowMs: 10 * 60 * 1000, maxRequests: 20 }),
+
+  hostedAgentInstance: (instanceId: string) =>
+    rateLimit(`hosted-agent-instance:${instanceId}`, { windowMs: 10 * 60 * 1000, maxRequests: 60 }),
+
+  // The owner's test chat and settings, per account (see accountKey).
+  hostedAgentOwner: (account: string) =>
+    rateLimit(`hosted-agent-owner:${account}`, { windowMs: 10 * 60 * 1000, maxRequests: 60 }),
 };

@@ -246,6 +246,12 @@ export default function Dashboard() {
           >
             {t('dashboard.viewPurchases')}
           </Link>
+          <Link
+            href="/dashboard/agents"
+            className="bg-[#111111] border border-gray-800 hover:border-gray-700 text-gray-200 px-5 py-2.5 rounded-lg font-medium transition-colors flex items-center gap-2"
+          >
+            {t('dashboard.viewAgents')}
+          </Link>
         </div>
 
         {/* Shops list */}

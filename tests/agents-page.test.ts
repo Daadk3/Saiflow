@@ -75,7 +75,8 @@ describe("the agents catalog", () => {
       const gated = source.match(/status\.soon \? <span className="agents-(?:status-soon|pill agents-pill-soon)">متاح قريبًا<\/span> : null/g) ?? [];
       assert.equal(pills.length, 1, file);
       assert.equal(gated.length, 1, file);
-      assert.match(source, /const status = agentStatus\(agent, kit\);/, file);
+      // The hosted pass (Customer Service only) counts as live too: lib/hosted-agents.
+      assert.match(source, /const status = agentStatus\(agent, kit \?\? pass \?\? undefined\);/, file);
     }
   });
 

@@ -1,0 +1,241 @@
+/*
+ * The hosted مجيب chat. Fixed light colours on purpose: the same panel is
+ * the public chat (often embedded in the owner's own, usually light, site)
+ * and the owner's test chat, which previews exactly what customers see.
+ * Scoped to .hc-*, independent of the site theme.
+ */
+
+.hc-panel {
+  --hc-bg: #ffffff;
+  --hc-ink: #121417;
+  --hc-muted: #5b6472;
+  --hc-line: #e3e7ed;
+  --hc-soft: #f3f5f8;
+  --hc-accent: #0f766e;
+  --hc-accent-ink: #ffffff;
+  --hc-warn-bg: #fff7e6;
+  --hc-warn-ink: #7a4b00;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--hc-bg);
+  color: var(--hc-ink);
+  border: 1px solid var(--hc-line);
+  border-radius: 16px;
+  overflow: hidden;
+  color-scheme: light;
+}
+
+.hc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hc-line);
+}
+.hc-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #e6f6f4;
+  color: var(--hc-accent);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.hc-title {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.hc-sub {
+  font-size: 12px;
+  color: var(--hc-muted);
+}
+
+.hc-note {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--hc-muted);
+  background: var(--hc-soft);
+  border-bottom: 1px solid var(--hc-line);
+}
+
+.hc-log {
+  flex: 1 1 auto;
+  min-height: 220px;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hc-msg {
+  max-width: 85%;
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hc-para {
+  display: block;
+}
+.hc-para + .hc-para {
+  margin-top: 0.75em;
+}
+.hc-msg-assistant {
+  align-self: flex-start;
+  background: var(--hc-soft);
+  border: 1px solid var(--hc-line);
+  border-start-start-radius: 4px;
+}
+.hc-msg-user {
+  align-self: flex-end;
+  background: var(--hc-accent);
+  color: var(--hc-accent-ink);
+  border-start-end-radius: 4px;
+}
+.hc-msg-notice {
+  align-self: stretch;
+  max-width: none;
+  background: var(--hc-warn-bg);
+  color: var(--hc-warn-ink);
+  border: 1px solid #f3dca6;
+}
+.hc-typing {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--hc-muted);
+}
+
+.hc-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--hc-line);
+  background: var(--hc-bg);
+}
+.hc-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  resize: none;
+  border: 1px solid #c9d1dc;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hc-ink);
+  background: #fff;
+  max-height: 120px;
+}
+.hc-input:focus {
+  outline: 2px solid var(--hc-accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.hc-send {
+  flex: none;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 18px;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  background: var(--hc-accent);
+  color: var(--hc-accent-ink);
+  cursor: pointer;
+}
+.hc-send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.hc-count {
+  padding: 0 14px 8px;
+  font-size: 11px;
+  color: var(--hc-muted);
+  text-align: end;
+}
+
+.hc-foot {
+  padding: 8px 16px 10px;
+  font-size: 11px;
+  color: var(--hc-muted);
+  text-align: center;
+}
+.hc-foot a {
+  color: var(--hc-accent);
+  text-decoration: none;
+}
+
+/* The public page around the panel. */
+.hc-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #eef2f5;
+  display: flex;
+  justify-content: center;
+  padding: 24px 12px;
+}
+.hc-page-embed {
+  padding: 0;
+  background: transparent;
+}
+.hc-page-inner {
+  width: 100%;
+  max-width: 640px;
+  height: calc(100dvh - 48px);
+  min-height: 480px;
+}
+.hc-page-embed .hc-page-inner {
+  max-width: none;
+  height: 100dvh;
+  min-height: 0;
+}
+.hc-page-embed .hc-panel {
+  border-radius: 0;
+  border: 0;
+}
+
+.hc-unavailable {
+  margin: auto;
+  max-width: 420px;
+  text-align: center;
+  padding: 32px 24px;
+  background: #fff;
+  border: 1px solid #e3e7ed;
+  border-radius: 16px;
+  color: #121417;
+  line-height: 1.8;
+}
+.hc-unavailable p {
+  margin: 0 0 6px;
+}
+.hc-unavailable .hc-en {
+  color: #5b6472;
+  font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .hc-page {
+    padding: 0;
+  }
+  .hc-page-inner {
+    height: 100dvh;
+  }
+  .hc-page:not(.hc-page-embed) .hc-panel {
+    border-radius: 0;
+    border-width: 0;
+  }
+  .hc-msg {
+    max-width: 92%;
+  }
+}

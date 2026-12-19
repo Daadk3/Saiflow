@@ -265,6 +265,7 @@
     "viewShop": "عرض المتجر",
     "viewSales": "عرض المبيعات",
     "viewPurchases": "مشترياتي",
+    "viewAgents": "وكيلي مجيب",
     "comingSoon": "قريباً",
     "mixedCurrency": "عملات متعددة — راجع التفاصيل",
     "manualPayouts": {
@@ -1562,6 +1563,9 @@
     "download": "تحميل",
     "writeReview": "اكتب مراجعة",
     "editReview": "عدّل مراجعتك",
+    "hostedAgentTitle": "وكيلك مجيب جاهز",
+    "hostedAgentBody": "اكتب معلومات نشاطك وجربه، ثم شارك رابط المحادثة مع عملائك.",
+    "hostedAgentCta": "افتح مجيب",
     "test": "عملية اختبار",
     "help": "ترتبط المشتريات بالبريد الإلكتروني المستخدم عند الدفع. لم تجد طلبك؟ راسل support@saiflow.io."
   },

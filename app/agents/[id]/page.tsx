@@ -5,6 +5,7 @@ import AgentDetail from "@/components/agents/AgentDetail";
 import { AGENTS, getAgent } from "@/components/agents/agents-data";
 import { agentsFont } from "@/components/agents/agents-font";
 import { getLiveKits } from "@/lib/agents/kit-listings";
+import { getLivePass } from "@/lib/hosted-agents/pass-listing";
 
 type Params = { id: string };
 
@@ -50,5 +51,7 @@ export default async function AgentPage({ params }: { params: Promise<Params> })
   const locale = (await getLocale()).startsWith("en") ? "en" : "ar";
   // Empty unless a kit product in the founder shop is sellable (fails closed).
   const liveKits = await getLiveKits();
-  return <AgentDetail agent={agent} fontVariableClass={agentsFont.variable} locale={locale} liveKits={liveKits} />;
+  // Null unless the hosted مجيب pass in the founder shop is sellable (fails closed).
+  const livePass = await getLivePass();
+  return <AgentDetail agent={agent} fontVariableClass={agentsFont.variable} locale={locale} liveKits={liveKits} livePass={livePass} />;
 }
