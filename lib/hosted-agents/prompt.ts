@@ -56,9 +56,12 @@ export function buildSystemPrompt(setup: HostedSetup): string {
   const handoff = neutralizeOwnerText(setup.handoffContact);
   const tone = TONE_RULES[setup.tone] ?? TONE_RULES.saudi_friendly;
 
+  // The contact itself stays inside <business_info> with the rest of the
+  // owner's text; the rule only points at it, so no owner text sits among
+  // the rules.
   const handoffRule = handoff
-    ? `When you cannot answer from the business information, or the customer has a complaint, a refund, a payment problem or anything that needs a person, say so politely and give this contact: ${handoff}`
-    : "When you cannot answer from the business information, or the customer needs a person, say so politely and ask them to contact the business directly. You have no contact details to give.";
+    ? `When you cannot answer from the business information, or the customer has a complaint, a refund, a payment problem or anything that needs a person, say so politely and give the contact listed under "Contact for cases you cannot handle" in <business_info>.`
+    :"When you cannot answer from the business information, or the customer needs a person, say so politely and ask them to contact the business directly. You have no contact details to give.";
 
   return [
     `You are the customer service assistant for the business named in <business_info> below. You answer that business's customers in a chat on its behalf.`,
