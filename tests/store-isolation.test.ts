@@ -129,6 +129,23 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
   // The signed-in account's own data, no shop named by the caller.
   "GET /api/orders": { policy: "self" },
   "GET /api/shops": { policy: "self", mustContain: ["sessionUserId("] },
+  // Hosted مجيب owner routes: the instance is found from the session's email
+  // only (lib/hosted-agents/owner-request), never from an id in the request.
+  "POST /api/hosted-agents/test-chat": {
+    policy: "self",
+    shared: "lib/hosted-agents/owner-request.ts",
+    mustContain: ["ownerGate()", "findOwnerInstance(gate.email)"],
+  },
+  "PUT /api/hosted-agents/setup": {
+    policy: "self",
+    shared: "lib/hosted-agents/owner-request.ts",
+    mustContain: ["ownerGate()", "ownerEmail: gate.email"],
+  },
+  "POST /api/hosted-agents/link": {
+    policy: "self",
+    shared: "lib/hosted-agents/owner-request.ts",
+    mustContain: ["ownerGate()", "ownerEmail: gate.email"],
+  },
   "POST /api/shops": { policy: "self", mustContain: ["userId: user.id", "openStoreForOwner("] },
 
   // No account check, on purpose.
@@ -155,6 +172,12 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
     reason: "seller early-access email, no account",
     mustContain: ["rateLimiters.sellerWaitlist("],
     mustNotContain: ["prisma.shop", "prisma.order", "prisma.payout"],
+  },
+  "POST /api/hosted-agents/[publicSlug]/chat": {
+    policy: "public",
+    reason: "a business's public AI chat: unguessable slug, answers only { state, text }, rate limited, quota reserved in the database",
+    mustContain: ["rateLimiters.hostedAgentIp(", "rateLimiters.hostedAgentInstance(", "findPublicInstance(", "runChatTurn("],
+    mustNotContain: ["ownerEmail", "prisma.shop", "prisma.order", "prisma.payout"],
   },
   "POST /api/agent-waitlist": {
     policy: "public",

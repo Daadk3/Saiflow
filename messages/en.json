@@ -265,6 +265,7 @@
     "viewShop": "View shop",
     "viewSales": "View sales",
     "viewPurchases": "My purchases",
+    "viewAgents": "My Mujeeb agent",
     "comingSoon": "Coming soon",
     "mixedCurrency": "Multiple currencies — see breakdown",
     "manualPayouts": {
@@ -1562,6 +1563,9 @@
     "download": "Download",
     "writeReview": "Write a review",
     "editReview": "Edit your review",
+    "hostedAgentTitle": "Your Mujeeb agent is ready",
+    "hostedAgentBody": "Add your business details, test it, then share the chat link with your customers.",
+    "hostedAgentCta": "Open Mujeeb",
     "test": "Test purchase",
     "help": "Purchases are linked to the email address used at checkout. Can't find one? Contact support@saiflow.io."
   },

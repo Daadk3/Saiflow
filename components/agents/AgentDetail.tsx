@@ -2,7 +2,11 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AGENTS, getCategory, mascotAlt, type Agent, type AgentsLocale } from "./agents-data";
 import type { LiveKits } from "@/lib/agents/kit-products";
+import type { LivePass } from "@/lib/hosted-agents/pass-listing";
 import AgentKitLink from "./AgentKitLink";
+import HostedPassLink from "./HostedPassLink";
+import HostedPassSteps from "./HostedPassSteps";
+import { HOSTED_PASS_COPY, passFor } from "./hosted-pass";
 import AgentNotifyForm from "./AgentNotifyForm";
 import HowItWorks from "./HowItWorks";
 import { agentStatus, hasLiveKit, liveKitFor } from "./kit-state";
@@ -24,16 +28,21 @@ export default function AgentDetail({
   fontVariableClass,
   locale,
   liveKits = {},
+  livePass = null,
 }: {
   agent: Agent;
   fontVariableClass: string;
   locale: AgentsLocale;
   /** From getLiveKits() on the server. Empty: the page stays as the catalog says. */
   liveKits?: LiveKits;
+  /** From getLivePass() on the server. Null: Customer Service stays as the catalog says. */
+  livePass?: LivePass | null;
 }) {
   const group = getCategory(agent.category);
   const kit = liveKitFor(liveKits, agent.id);
-  const status = agentStatus(agent, kit);
+  // The hosted pass (Customer Service only) is the main offer when live.
+  const pass = passFor(livePass, agent.id);
+  const status = agentStatus(agent, kit ?? pass ?? undefined);
   const index = AGENTS.indexOf(agent);
 
   return (
@@ -99,9 +108,9 @@ export default function AgentDetail({
                   </span>
                 </dt>
                 <dd>
-                  <p className="agents-fact-ar">{agent.descAr}</p>
+                  <p className="agents-fact-ar">{pass ? HOSTED_PASS_COPY.descAr : agent.descAr}</p>
                   <p className="agents-fact-en agents-en" lang="en">
-                    {agent.descEn}
+                    {pass ? HOSTED_PASS_COPY.descEn : agent.descEn}
                   </p>
                 </dd>
               </div>
@@ -114,7 +123,18 @@ export default function AgentDetail({
                   </span>
                 </dt>
                 <dd className="agents-badges">
-                  <span className="agents-badge">ChatGPT · Claude · Gemini</span>
+                  <span className="agents-badge">
+                    {pass ? (
+                      <>
+                        {HOSTED_PASS_COPY.badgeAr} ·{" "}
+                        <span className="agents-en" lang="en">
+                          {HOSTED_PASS_COPY.badgeEn}
+                        </span>
+                      </>
+                    ) : (
+                      "ChatGPT · Claude · Gemini"
+                    )}
+                  </span>
                   <span className="agents-badge agents-badge-wa">
                     واتساب لاحقًا ·{" "}
                     <span className="agents-en" lang="en">
@@ -174,20 +194,27 @@ export default function AgentDetail({
             </dl>
 
             <div className="agents-detail-actions">
-              {kit ? (
-                // Live only: a link to the kit's own product page.
-                <AgentKitLink kit={kit} className="agents-btn agents-btn-mint" />
+              {pass ? (
+                // Hosted pass live: its product page, the kit only as a secondary link.
+                <HostedPassLink pass={pass} kit={kit} className="agents-btn agents-btn-mint" />
               ) : (
-                // Saves an email for the launch message only. Nothing is sold here.
-                <div className="agents-detail-notify">
-                  <AgentNotifyForm
-                    agentSlug={agent.id}
-                    locale={locale}
-                    labelAr={agent.actionAr}
-                    labelEn={agent.actionEn}
-                    buttonClassName="agents-btn agents-btn-mint"
-                  />
-                </div>
+                <>
+                  {kit ? (
+                    // Live only: a link to the kit's own product page.
+                    <AgentKitLink kit={kit} className="agents-btn agents-btn-mint" />
+                  ) : (
+                    // Saves an email for the launch message only.
+                    <div className="agents-detail-notify">
+                      <AgentNotifyForm
+                        agentSlug={agent.id}
+                        locale={locale}
+                        labelAr={agent.actionAr}
+                        labelEn={agent.actionEn}
+                        buttonClassName="agents-btn agents-btn-mint"
+                      />
+                    </div>
+                  )}
+                </>
               )}
               <Link href="/agents#agents-catalog" className="agents-btn agents-btn-ghost agents-detail-back">
                 تصفّح الوكلاء ·{" "}
@@ -199,7 +226,7 @@ export default function AgentDetail({
           </div>
         </article>
 
-        <HowItWorks live={hasLiveKit(liveKits)} />
+        {pass ? <HostedPassSteps /> : <HowItWorks live={hasLiveKit(liveKits)} />}
       </div>
     </div>
   );

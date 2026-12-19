@@ -286,3 +286,135 @@ function mockGenerate(user: string): ProviderResult {
     provider: "mock",
   };
 }
+
+// ---------------------------------------------------------------------------
+// Plain-text chat (hosted agents, lib/hosted-agents/chat).
+//
+// Same provider, model and key resolution as generateJson above, and the same
+// error types. Separate function so the listing assistant's request shape,
+// budget and retry behaviour stay exactly as they are.
+// ---------------------------------------------------------------------------
+
+/** Under the 30 s function limit, leaving room for the quota writes around the call. */
+const CHAT_TIMEOUT_MS = 20_000;
+
+/**
+ * OpenAI GPT-5 models bill hidden reasoning tokens against
+ * max_completion_tokens. The visible answer is asked to stay near the
+ * caller's budget (about 500 tokens); this much on top keeps low-effort
+ * reasoning from using the allowance up and returning nothing.
+ */
+const CHAT_REASONING_HEADROOM_TOKENS = 1500;
+
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export interface ChatResult {
+  text: string;
+  model: string;
+  provider: ProviderName;
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+/**
+ * One chat reply as plain text. No retry: a customer is waiting, and a
+ * failed call gives its reserved message back (lib/hosted-agents/quota).
+ * Never logs the conversation.
+ */
+export async function generateChatText(opts: {
+  system: string;
+  messages: ChatMessage[];
+  maxOutputTokens: number;
+}): Promise<ChatResult> {
+  const provider = getProviderName();
+  if (provider === "mock") return mockChat(opts.messages);
+
+  const key = getApiKey(provider);
+  if (!key) throw new ProviderCallError("missing_key");
+  const model = getModelName();
+  const messages = opts.messages.map((m) => ({
+    role: m.role === "assistant" ? "assistant" : "user",
+    content: m.content,
+  }));
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+  try {
+    const res =
+      provider === "anthropic"
+        ? await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "content-type": "application/json",
+              "x-api-key": key,
+              "anthropic-version": "2023-06-01",
+            },
+            body: JSON.stringify({
+              model,
+              max_tokens: opts.maxOutputTokens,
+              system: opts.system,
+              messages,
+            }),
+          })
+        : await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "content-type": "application/json",
+              authorization: `Bearer ${key}`,
+            },
+            body: JSON.stringify({
+              model,
+              // GPT-5 models reject max_tokens; reasoning shares this budget.
+              max_completion_tokens: opts.maxOutputTokens + CHAT_REASONING_HEADROOM_TOKENS,
+              reasoning_effort: "low",
+              messages: [{ role: "system", content: opts.system }, ...messages],
+            }),
+          });
+
+    if (!res.ok) {
+      // Status only — never the provider's response body, which can echo input.
+      throw new ProviderCallError(`http_${res.status}`, isRetryableStatus(res.status));
+    }
+    const data = await res.json();
+
+    if (provider === "anthropic") {
+      const text = Array.isArray(data?.content)
+        ? data.content
+            .filter((part: { type?: string }) => part?.type === "text")
+            .map((part: { text?: string }) => part.text ?? "")
+            .join("")
+        : "";
+      if (!text.trim()) throw new ProviderCallError("empty", false);
+      return { text, model, provider, inputTokens: data?.usage?.input_tokens, outputTokens: data?.usage?.output_tokens };
+    }
+
+    const choice = data?.choices?.[0];
+    if (choice?.message?.refusal) throw new ProviderCallError("refused", false);
+    const text = typeof choice?.message?.content === "string" ? choice.message.content : "";
+    // A truncated answer still has text worth sending; an empty one does not.
+    if (!text.trim()) {
+      throw new ProviderCallError(choice?.finish_reason === "length" ? "truncated" : "empty", false);
+    }
+    return { text, model, provider, inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens };
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") throw new ProviderTimeoutError("timeout");
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Placeholder reply when no vendor is configured. Clearly labelled, never real advice. */
+function mockChat(messages: ChatMessage[]): ChatResult {
+  const last = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const isArabic = /[؀-ۿ]/.test(last) || last.trim() === "";
+  return {
+    text: isArabic
+      ? "[نموذج تجريبي] هذا رد تجريبي من مجيب. لم يضبط مزود ذكاء اصطناعي بعد، لذلك لا يمثل إجابة حقيقية."
+      : "[mock] This is a placeholder reply from Mujeeb. No AI provider is configured, so it is not a real answer.",
+    model: "mock-1",
+    provider: "mock",
+  };
+}
