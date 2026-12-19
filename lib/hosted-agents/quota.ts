@@ -5,7 +5,7 @@
  * cold start: fine for shaping traffic, never a spend control
  * (lib/ai/usage.ts). Every AI reply here costs money, so one message is
  * reserved in Postgres BEFORE the provider is called, and given back if the
- * call fails.
+ * call fails (the day's count only when nothing was billed; see refundMessage).
  *
  * A reservation is one transaction with two conditional writes:
  *
@@ -89,13 +89,25 @@ export async function reserveMessage(
  * counter below zero. A failure here is logged (identifiers only) and
  * swallowed: the customer already gets an error, and the worst case is one
  * message spent on a reply that never came.
+ *
+ * The buyer's message always comes back. The day's count comes back only
+ * with releaseDaily, which the caller sets when the provider refused the
+ * request outright (nothing generated, nothing billed). A timeout or an
+ * empty, truncated or refused answer may still have been billed, so it keeps
+ * its place under DAILY_MESSAGE_CEILING: otherwise a visitor who can make
+ * replies fail on purpose gets paid AI calls with no durable cap at all.
  */
-export async function refundMessage(reservation: Reservation): Promise<boolean> {
+export async function refundMessage(reservation: Reservation, opts: { releaseDaily: boolean }): Promise<boolean> {
   try {
+    const giveBackMessage = prisma.$executeRaw`
+      UPDATE "HostedAgentInstance" SET "messagesUsed" = "messagesUsed" - 1
+      WHERE "id" = ${reservation.instanceId} AND "messagesUsed" > 0`;
+    if (!opts.releaseDaily) {
+      await giveBackMessage;
+      return true;
+    }
     await prisma.$transaction([
-      prisma.$executeRaw`
-        UPDATE "HostedAgentInstance" SET "messagesUsed" = "messagesUsed" - 1
-        WHERE "id" = ${reservation.instanceId} AND "messagesUsed" > 0`,
+      giveBackMessage,
       prisma.$executeRaw`
         UPDATE "HostedAgentDailyUsage" SET "count" = "count" - 1
         WHERE "instanceId" = ${reservation.instanceId} AND "day" = ${reservation.day} AND "count" > 0`,
