@@ -7,7 +7,6 @@ const withNextIntl = createNextIntlPlugin('./i18n.ts');
 // Baseline security headers for every response (payment-provider review expects these).
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
@@ -17,6 +16,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      // No framing anywhere, except the hosted agent chat below. The
+      // negative lookahead leaves out exactly the /a/<slug> paths, so they
+      // never receive DENY at all (no reliance on which rule wins).
+      { source: "/((?!a/).*)", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      // /a/<slug>: the hosted مجيب chat, meant to be embedded on the
+      // owner's own site with the iframe snippet from /dashboard/agents.
+      { source: "/a/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }] },
       // API answers carry signed-in users' data: never cached by a browser or
       // a shared proxy. vercel.json says the same on Vercel; this keeps it
       // true wherever the app runs.

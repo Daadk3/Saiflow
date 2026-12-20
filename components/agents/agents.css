@@ -2647,3 +2647,25 @@ html.light .rig .rig-shadow.rig-x {
 .agents-notify-en {
   display: block;
 }
+
+/* Hosted مجيب pass: main button, and the kit as a quiet secondary link. */
+.agents-pass {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.agents-pass-kit {
+  font-size: 13px;
+  text-align: center;
+  color: inherit;
+  opacity: 0.75;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.agents-pass-kit:hover {
+  opacity: 1;
+}
+.agents-lead-pass {
+  margin-top: 10px;
+  font-weight: 600;
+}

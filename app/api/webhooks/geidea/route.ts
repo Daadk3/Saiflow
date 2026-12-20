@@ -85,6 +85,7 @@ import {
 } from "@/lib/payments/geidea/callback";
 import type { GeideaCallbackPayload } from "@/lib/payments/geidea/callback";
 import { DISCOUNT_SESSION_SELECT, countDiscountUse, orderDiscountFields } from "@/lib/discounts/fulfil";
+import { grantHostedAgentForOrder } from "@/lib/hosted-agents/grant";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -534,6 +535,13 @@ async function fulfil(
       // code's one use is counted here, in the same transaction, and
       // nowhere else.
       await countDiscountUse(tx, session);
+      // Hosted مجيب pass: adds its messages to the buyer's agent, once per
+      // Order (unique orderId). Does nothing for any other product.
+      await grantHostedAgentForOrder(tx, {
+        id: created.id,
+        productId: session.productId,
+        customerEmail: session.buyerEmail,
+      });
 
       return {
         kind: "fulfilled",

@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Cairo } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
@@ -22,6 +22,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import StickyMobileCTA from "@/components/StickyMobileCTA";
 import StructuredData from "@/components/StructuredData";
 import PreLaunchBanner from "@/components/PreLaunchBanner";
+import { BARE_PAGE_HEADER } from "@/lib/bare-page";
 
 /**
  * Cairo is self-hosted by next/font at build time and served from this site.
@@ -97,10 +98,15 @@ export default async function RootLayout({
   // paint, and the blocking script applies the same default.
   const storedTheme = (await cookies()).get(THEME_STORAGE_KEY)?.value;
   const themeClass = isThemeChoice(storedTheme) ? storedTheme : "dark";
+  // A bare page (the hosted agent chat at /a/<slug>, which may sit in an
+  // iframe on another site) gets no site header, footer, banner or
+  // analytics. Only middleware sets this header, and only for /a/*; a
+  // visitor who sends it on another page only hides the chrome for themself.
+  const bare = (await headers()).get(BARE_PAGE_HEADER) === "1";
   // Invalid ids are treated as unset, so a bad analytics value cannot
   // inject markup or change the page when the vars are absent.
-  const metaPixelId = validMetaPixelId(env.NEXT_PUBLIC_META_PIXEL_ID);
-  const gaMeasurementId = validGaMeasurementId(env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+  const metaPixelId = bare ? null : validMetaPixelId(env.NEXT_PUBLIC_META_PIXEL_ID);
+  const gaMeasurementId = bare ? null : validGaMeasurementId(env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
   const metaSnippet = metaPixelId ? metaPixelSnippet(metaPixelId) : null;
   const gaInline = gaMeasurementId ? gaSnippet(gaMeasurementId) : null;
   const gaSrc = gaMeasurementId ? gaScriptSrc(gaMeasurementId) : null;
@@ -124,7 +130,7 @@ export default async function RootLayout({
           locale.startsWith("ar") ? ` ${cairo.className}` : ""
         }`}
       >
-        <PreLaunchBanner />
+        {bare ? null : <PreLaunchBanner />}
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
             {analyticsOn ? <AnalyticsEvents /> : null}
@@ -136,15 +142,21 @@ export default async function RootLayout({
               />
             ) : null}
             <ErrorBoundary>
-              <a href="#main-content" className="skip-to-main">
-                {t("skipToMain")}
-              </a>
-              <Navbar />
-              <main id="main-content" role="main" tabIndex={-1}>
-                {children}
-              </main>
-              <Footer />
-              <StickyMobileCTA />
+              {bare ? (
+                children
+              ) : (
+                <>
+                  <a href="#main-content" className="skip-to-main">
+                    {t("skipToMain")}
+                  </a>
+                  <Navbar />
+                  <main id="main-content" role="main" tabIndex={-1}>
+                    {children}
+                  </main>
+                  <Footer />
+                  <StickyMobileCTA />
+                </>
+              )}
             </ErrorBoundary>
           </Providers>
         </NextIntlClientProvider>

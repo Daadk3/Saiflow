@@ -12,7 +12,10 @@ import {
   type AgentsLocale,
 } from "./agents-data";
 import type { LiveKits } from "@/lib/agents/kit-products";
+import type { LivePass } from "@/lib/hosted-agents/pass-listing";
 import AgentKitLink from "./AgentKitLink";
+import HostedPassLink from "./HostedPassLink";
+import { HOSTED_PASS_COPY, passFor } from "./hosted-pass";
 import AgentNotifyForm from "./AgentNotifyForm";
 import HowItWorks from "./HowItWorks";
 import { agentStatus, hasLiveKit, liveKitFor } from "./kit-state";
@@ -31,11 +34,14 @@ export default function AgentsView({
   fontVariableClass,
   locale = "ar",
   liveKits = {},
+  livePass = null,
 }: {
   fontVariableClass: string;
   locale?: AgentsLocale;
   /** From getLiveKits() on the server. Empty: every card stays as the catalog says. */
   liveKits?: LiveKits;
+  /** From getLivePass() on the server. Null: Customer Service stays as the catalog says. */
+  livePass?: LivePass | null;
 }) {
   const anyLive = hasLiveKit(liveKits);
   const [category, setCategory] = useState<FilterId>("all");
@@ -137,6 +143,15 @@ export default function AgentsView({
                 </p>
               </>
             )}
+            {/* Only while the hosted pass can be bought. */}
+            {livePass ? (
+              <>
+                <p className="agents-lead agents-lead-pass">{HOSTED_PASS_COPY.heroAr}</p>
+                <p className="agents-leaden agents-en" lang="en">
+                  {HOSTED_PASS_COPY.heroEn}
+                </p>
+              </>
+            ) : null}
             <div className="agents-ctas">
               <a className="agents-btn agents-btn-mint" href="#agents-catalog">
                 تصفّح الوكلاء
@@ -248,7 +263,9 @@ export default function AgentsView({
               .join(" ");
             const href = `/agents/${agent.id}`;
             const kit = liveKitFor(liveKits, agent.id);
-            const status = agentStatus(agent, kit);
+            // The hosted pass (Customer Service only) is the main offer when live.
+            const pass = passFor(livePass, agent.id);
+            const status = agentStatus(agent, kit ?? pass ?? undefined);
             return (
               <article
                 key={agent.id}
@@ -303,13 +320,24 @@ export default function AgentsView({
                       {agent.nameEn}
                     </span>
                   </div>
-                  <p className="agents-desc">{agent.descAr}</p>
+                  <p className="agents-desc">{pass ? HOSTED_PASS_COPY.descAr : agent.descAr}</p>
                   <p className="agents-desc-en agents-en" lang="en">
-                    {agent.descEn}
+                    {pass ? HOSTED_PASS_COPY.descEn : agent.descEn}
                   </p>
                   <div className="agents-spacer" />
                   <div className="agents-badges">
-                    <span className="agents-badge">ChatGPT · Claude · Gemini</span>
+                    <span className="agents-badge">
+                      {pass ? (
+                        <>
+                          {HOSTED_PASS_COPY.badgeAr} ·{" "}
+                          <span className="agents-en" lang="en">
+                            {HOSTED_PASS_COPY.badgeEn}
+                          </span>
+                        </>
+                      ) : (
+                        "ChatGPT · Claude · Gemini"
+                      )}
+                    </span>
                     <span className="agents-badge agents-badge-wa">
                       واتساب لاحقًا ·{" "}
                       <span className="agents-en" lang="en">
@@ -317,18 +345,25 @@ export default function AgentsView({
                       </span>
                     </span>
                   </div>
-                  {kit ? (
-                    // Live only: a link to the kit's own product page.
-                    <AgentKitLink kit={kit} className="agents-card-btn" />
+                  {pass ? (
+                    // Hosted pass live: its product page, the kit only as a secondary link.
+                    <HostedPassLink pass={pass} kit={kit} className="agents-card-btn" />
                   ) : (
-                    // Saves an email for the launch message only. Nothing is sold here.
-                    <AgentNotifyForm
-                      agentSlug={agent.id}
-                      locale={locale}
-                      labelAr={agent.actionAr}
-                      labelEn={agent.actionEn}
-                      buttonClassName="agents-card-btn"
-                    />
+                    <>
+                      {kit ? (
+                        // Live only: a link to the kit's own product page.
+                        <AgentKitLink kit={kit} className="agents-card-btn" />
+                      ) : (
+                        // Saves an email for the launch message only. Nothing is sold here.
+                        <AgentNotifyForm
+                          agentSlug={agent.id}
+                          locale={locale}
+                          labelAr={agent.actionAr}
+                          labelEn={agent.actionEn}
+                          buttonClassName="agents-card-btn"
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               </article>

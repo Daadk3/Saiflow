@@ -1012,3 +1012,114 @@ model DiscountCode {
   @@index([shopId])
   @@index([productId])
 }
+
+/// Tone the hosted مجيب agent answers in (lib/hosted-agents/prompt).
+enum HostedAgentTone {
+  saudi_friendly
+  formal_ar
+  english
+}
+
+/// Where a hosted-agent message came from: the owner's test chat in
+/// /dashboard/agents, or the public chat at /a/<publicSlug>.
+enum HostedAgentChannel {
+  TEST
+  PUBLIC
+}
+
+enum HostedAgentMessageRole {
+  USER
+  ASSISTANT
+}
+
+/// One buyer's hosted مجيب (Customer Service) agent (lib/hosted-agents).
+///
+/// Not a product and not HostedAccess: a HOSTED_ACCESS product is a link to
+/// something a seller hosts elsewhere. This row is SaiFlow's own hosted
+/// agent, created the first time a paid order for the pass product
+/// (slug hosted-agent-mujeeb in the founder shop) is fulfilled, and topped up
+/// by every later one. One row per owner address and agent.
+///
+/// Quota: messagesTotal is what every grant added (300 per purchase);
+/// messagesUsed goes up by one, atomically and only while below the total,
+/// before any AI call (lib/hosted-agents/quota). The database's CHECK keeps
+/// 0 <= messagesUsed <= messagesTotal.
+model HostedAgentInstance {
+  id             String          @id @default(cuid())
+  /// The buyer's address from Order.customerEmail, trimmed and lower-cased.
+  /// The owner workspace matches the signed-in user's email to it.
+  ownerEmail     String
+  agentSlug      String          @default("customer-service")
+  /// The pass product the first grant came from. Not a foreign key: the
+  /// instance outlives any change to the listing.
+  productId      String
+  messagesTotal  Int             @default(0)
+  messagesUsed   Int             @default(0)
+  /// Random, unguessable, URL-safe. /a/<publicSlug>. Regenerating it makes
+  /// the old link stop working.
+  publicSlug     String          @unique
+  publicEnabled  Boolean         @default(true)
+  /// Owner setup. Empty until the owner saves it; the public chat stays
+  /// unavailable while businessName or details is empty.
+  businessName   String          @default("")
+  offer          String          @default("") @db.Text
+  details        String          @default("") @db.Text
+  tone           HostedAgentTone @default(saudi_friendly)
+  handoffContact String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  grants     HostedAgentGrant[]
+  messages   HostedAgentMessage[]
+  dailyUsage HostedAgentDailyUsage[]
+
+  @@unique([ownerEmail, agentSlug])
+}
+
+/// One paid order's messages. The unique orderId is what makes granting
+/// idempotent: an order can add its messages once, however many times its
+/// payment callback arrives.
+model HostedAgentGrant {
+  id         String   @id @default(cuid())
+  /// Order.id. Not a foreign key, so the Order model stays unchanged.
+  orderId    String   @unique
+  instanceId String
+  messages   Int
+  createdAt  DateTime @default(now())
+
+  /// Restrict: a grant is a record of what a purchase paid for.
+  instance HostedAgentInstance @relation(fields: [instanceId], references: [id], onDelete: Restrict)
+
+  @@index([instanceId])
+}
+
+/// Recent conversation lines for the owner's view in /dashboard/agents.
+/// Bounded per instance (lib/hosted-agents/messages); content is never
+/// logged.
+model HostedAgentMessage {
+  id             String                 @id @default(cuid())
+  instanceId     String
+  channel        HostedAgentChannel
+  /// Random id the chat page makes per visit, so lines can be grouped.
+  conversationId String
+  role           HostedAgentMessageRole
+  content        String                 @db.Text
+  createdAt      DateTime               @default(now())
+
+  instance HostedAgentInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, createdAt])
+}
+
+/// Messages reserved per instance per day (Asia/Riyadh calendar day,
+/// "YYYY-MM-DD"). A durable ceiling on top of the in-memory rate limiter,
+/// so abuse cannot spend a buyer's whole pass in one day.
+model HostedAgentDailyUsage {
+  instanceId String
+  day        String
+  count      Int    @default(0)
+
+  instance HostedAgentInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@id([instanceId, day])
+}

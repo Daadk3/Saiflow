@@ -36,6 +36,7 @@ import { reviewPageUrl } from "@/lib/review-links";
 import { canonicalAmount } from "@/lib/payments/geidea/callback";
 import { captureVerdict, type PayPalOrderView } from "@/lib/payments/paypal/verify";
 import { DISCOUNT_SESSION_SELECT, countDiscountUse, orderDiscountFields } from "@/lib/discounts/fulfil";
+import { grantHostedAgentForOrder } from "@/lib/hosted-agents/grant";
 
 export const PAYPAL_SESSION_SELECT = {
   id: true,
@@ -261,6 +262,13 @@ async function fulfil(
       // The payment is confirmed and this caller claimed the attempt: the
       // code's one use is counted here, in the same transaction.
       await countDiscountUse(tx, session);
+      // Hosted مجيب pass: adds its messages to the buyer's agent, once per
+      // Order (unique orderId). Does nothing for any other product.
+      await grantHostedAgentForOrder(tx, {
+        id: created.id,
+        productId: session.productId,
+        customerEmail: session.buyerEmail,
+      });
       return {
         kind: "fulfilled",
         orderId: created.id,
