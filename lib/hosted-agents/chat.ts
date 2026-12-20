@@ -8,7 +8,8 @@
  *   2. public chat only: the link is enabled (otherwise "unavailable");
  *   3. messages left (otherwise a "contact the business" reply);
  *   4. one message reserved atomically in the database (lib/hosted-agents/quota).
- * A failed or timed-out AI call gives its message back.
+ * A failed or timed-out AI call gives its message back; it still counts
+ * toward the day's ceiling unless the provider refused it outright.
  *
  * The model sees the server-built system prompt, then at most the last
  * CHAT_LIMITS.historyTurns earlier turns (each cut to historyChars, roles
@@ -74,6 +75,16 @@ export function contactBusinessText(instance: Pick<ChatInstance, "businessName" 
   return `${ar}\n\n${en}`;
 }
 
+/**
+ * True only when the provider turned the request away before generating
+ * anything (an HTTP error status, or no key), so nothing was billed. A
+ * timeout, or an empty, truncated or refused answer, may have been billed.
+ */
+export function providerRefusedRequest(error: unknown): boolean {
+  if (!(error instanceof ProviderCallError)) return false;
+  return /^http_\d{3}$/.test(error.message) || error.message === "missing_key";
+}
+
 export async function runChatTurn(input: {
   instance: ChatInstance;
   channel: HostedAgentChannel;
@@ -104,7 +115,7 @@ export async function runChatTurn(input: {
     text = result.text.trim();
     if (!text) throw new Error("empty");
   } catch (error) {
-    await refundMessage(reserved.reservation);
+    await refundMessage(reserved.reservation, { releaseDaily: providerRefusedRequest(error) });
     // A provider error's code (http_429, timeout, ...) or the error's name:
     // never the conversation or the provider's response body.
     const code =

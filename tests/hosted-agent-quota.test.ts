@@ -6,7 +6,9 @@
  * - parallel reservations never take messagesUsed past messagesTotal;
  * - a reservation at the cap fails, and so does one on a paused public link;
  * - the durable daily ceiling stops the 101st message of a day;
- * - a failed AI call gives back exactly one message (and the day's count);
+ * - a failed AI call gives back exactly one message; the day's count comes
+ *   back only when the provider refused the request outright (http_*), so
+ *   failures that may have been billed still stop at the daily ceiling;
  * - the AI is never called when setup is empty, the link is paused or no
  *   messages are left; the exhausted reply carries the handoff contact;
  * - sanitizeHistory keeps only user/assistant turns, cut and bounded.
@@ -136,9 +138,18 @@ describe("reserveMessage", () => {
 
   test("refundMessage gives back one and never goes below zero", async () => {
     db.addInstance({ id: "i1", ownerEmail: "a@example.com", messagesUsed: 0 });
-    assert.equal(await quota.refundMessage({ instanceId: "i1", day: DAY }), true);
+    assert.equal(await quota.refundMessage({ instanceId: "i1", day: DAY }, { releaseDaily: true }), true);
     assert.equal(used("i1"), 0);
     assert.equal(dayCount("i1"), 0);
+  });
+
+  test("refundMessage keeps the day's count unless told to release it", async () => {
+    db.addInstance({ id: "i1", ownerEmail: "a@example.com" });
+    const r = await quota.reserveMessage("i1", { requirePublic: true, day: DAY });
+    assert.ok(r.ok);
+    assert.equal(await quota.refundMessage(r.reservation, { releaseDaily: false }), true);
+    assert.equal(used("i1"), 0);
+    assert.equal(dayCount("i1"), 1);
   });
 
   test("the Riyadh day rolls over at 21:00 UTC", () => {
@@ -191,6 +202,35 @@ describe("runChatTurn", () => {
       warn.mock.restore();
     }
     assert.equal(used("i1"), 0);
+    // A timed-out call may still have been billed: it keeps its place under the ceiling.
+    assert.deepEqual([...db.state.daily.values()], [1]);
+  });
+
+  test("replies that fail after the provider may have billed still stop at the daily ceiling", async () => {
+    db.addInstance({ id: "i1", ownerEmail: "a@example.com", messagesTotal: 300 });
+    const warn = mock.method(console, "warn", () => {});
+    try {
+      for (const fail of [new ProviderCallError("truncated"), new ProviderCallError("refused"), new Error("empty")]) {
+        provider.fail = fail;
+        for (let i = 0; i < 60; i++) await turn("i1", "PUBLIC");
+      }
+    } finally {
+      warn.mock.restore();
+    }
+    // 180 attempts, all failed: the buyer lost nothing, and the provider was
+    // called no more than the day's ceiling.
+    assert.equal(used("i1"), 0);
+    assert.equal(provider.calls.length, config.DAILY_MESSAGE_CEILING);
+  });
+
+  test("providerRefusedRequest: only an HTTP status or a missing key counts as unbilled", () => {
+    assert.equal(chat.providerRefusedRequest(new ProviderCallError("http_500")), true);
+    assert.equal(chat.providerRefusedRequest(new ProviderCallError("http_429")), true);
+    assert.equal(chat.providerRefusedRequest(new ProviderCallError("missing_key")), true);
+    assert.equal(chat.providerRefusedRequest(new ProviderCallError("truncated")), false);
+    assert.equal(chat.providerRefusedRequest(new ProviderCallError("empty")), false);
+    assert.equal(chat.providerRefusedRequest(new ProviderTimeoutError("timeout")), false);
+    assert.equal(chat.providerRefusedRequest(new Error("http_500")), false);
   });
 
   test("no messages left: a contact reply with the handoff, and no AI call", async () => {
