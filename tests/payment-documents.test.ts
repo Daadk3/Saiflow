@@ -632,6 +632,22 @@ describe("rules", () => {
   });
 });
 
+describe("founder admin pages check the admin themselves", () => {
+  test("each admin page checks the session and the admin list before loading data", () => {
+    for (const file of [
+      "app/dashboard/admin/payment-documents/page.tsx",
+      "app/dashboard/admin/payment-documents/[shopId]/page.tsx",
+    ]) {
+      const src = read(file);
+      const check = src.indexOf("isAdminEmail(session.user.email)");
+      const firstQuery = src.indexOf("prisma.");
+      assert.ok(src.includes("getServerSession(authOptions)"), `${file} reads the session`);
+      assert.ok(check > 0, `${file} checks the admin list`);
+      assert.ok(firstQuery > check, `${file} checks before its first query`);
+    }
+  });
+});
+
 describe("copy: Arabic and English, no payment company, no fee amount, no approval time", () => {
   const ar = JSON.parse(read("messages/ar.json"));
   const en = JSON.parse(read("messages/en.json"));

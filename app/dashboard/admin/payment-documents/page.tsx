@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
+import { authOptions } from "@/app/api/auth/authOptions";
+import { isAdminEmail } from "@/lib/admin";
 import { formatDate } from "@/lib/formatDate";
 import {
   ADMIN_LIST_PAGE_SIZE,
@@ -30,7 +34,8 @@ const BADGE: Record<string, string> = {
 
 /**
  * Every store and where it stands on payment gateway documents: submitted,
- * no Saudi documents, or not started. Admin-only through the admin layout.
+ * no Saudi documents, or not started. Admin-only: the admin layout and this
+ * page both check.
  * Read-only: no file is opened, sent or listed with a link here.
  */
 export default async function AdminPaymentDocumentsPage({
@@ -38,6 +43,12 @@ export default async function AdminPaymentDocumentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // Checked here as well as in the admin layout: Next.js can render a page
+  // without re-running its layout, and this page lists every store.
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) redirect("/login");
+  if (!isAdminEmail(session.user.email)) redirect("/dashboard");
+
   const t = await getTranslations("admin.paymentDocuments");
   const tAdmin = await getTranslations("admin");
   const locale = await getLocale();

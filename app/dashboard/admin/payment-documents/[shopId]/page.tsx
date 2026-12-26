@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
+import { authOptions } from "@/app/api/auth/authOptions";
+import { isAdminEmail } from "@/lib/admin";
 import { formatDate } from "@/lib/formatDate";
 import { applicationView, loadApplication } from "@/lib/payment-documents";
 
@@ -10,12 +13,19 @@ export const dynamic = "force-dynamic";
 /**
  * One store's payment gateway documents, for the founder admin.
  *
- * Admin-only through the admin layout; each "Open" link goes to
+ * Admin-only (the admin layout and this page both check); each "Open" link goes to
  * /api/admin/payment-documents/files/[fileId], which checks the admin again,
  * writes the access log and redirects to a one-minute link. Nothing here
  * emails a file. The access log below is read-only.
  */
 export default async function AdminPaymentDocumentsStorePage({ params }: { params: Promise<{ shopId: string }> }) {
+  // Checked here as well as in the admin layout: Next.js can render a page
+  // without re-running its layout, and this page shows an owner's address,
+  // document list and access log.
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) redirect("/login");
+  if (!isAdminEmail(session.user.email)) redirect("/dashboard");
+
   const { shopId } = await params;
   const t = await getTranslations("admin.paymentDocuments");
   const tDocs = await getTranslations("paymentDocuments");

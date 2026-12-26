@@ -1,5 +1,5 @@
 -- Payment gateway documents (store owner's private page). Adds one enum value
--- and four new, empty tables. No existing table, column or row is changed,
+-- and three new, empty tables. No existing table, column or row is changed,
 -- and no rows are rewritten.
 
 ALTER TYPE "UploadRoute" ADD VALUE 'PAYMENT_DOCUMENT';
