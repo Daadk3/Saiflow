@@ -144,3 +144,19 @@ export const SHOP_LOGO_CONFIG = {
 export const SHOP_COVER_CONFIG = {
   ...rasterImages({ maxFileSize: "8MB", maxFileCount: 1 }),
 } as const;
+
+/**
+ * A store owner's payment gateway document (ID, CR or freelance document,
+ * IBAN certificate, VAT certificate, proof of address).
+ *
+ * PRIVATE, like a deliverable, and stricter: PDF, JPEG or PNG only, one file
+ * per upload, 8MB. The browser's claimed type is a filter only; the scanner
+ * proves the bytes are a PDF, JPEG or PNG (lib/payment-documents
+ * `isAllowedPaymentDocumentPolicy`) or marks the file UNSAFE. These objects
+ * are never attached to a product and never sold.
+ */
+export const PAYMENT_DOCUMENT_CONFIG = {
+  pdf: { maxFileSize: "8MB", maxFileCount: 1, ...PRIVATE_DELIVERABLE },
+  "image/jpeg": { maxFileSize: "8MB", maxFileCount: 1, ...PRIVATE_DELIVERABLE },
+  "image/png": { maxFileSize: "8MB", maxFileCount: 1, ...PRIVATE_DELIVERABLE },
+} as const;
