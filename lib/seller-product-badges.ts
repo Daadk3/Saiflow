@@ -30,6 +30,7 @@ import type { SellerFileStateName } from "@/lib/seller-file-state";
 export type SellerBadge =
   | "rejected"
   | "ready"
+  | "prepared"
   | "file_state"
   | "awaiting_approval"
   | "no_file";
@@ -42,6 +43,12 @@ export interface SellerBadgeInput {
   fileState?: { state: SellerFileStateName } | null;
   /** HOSTED_ACCESS has no file by design: the file badges do not apply. */
   deliveryType?: "FILE" | "HOSTED_ACCESS";
+  /**
+   * False when the shop's sales switch is off. "ready" then becomes
+   * "prepared", so the row does not say the product is ready to sell.
+   * Absent keeps the older badge.
+   */
+  salesEnabled?: boolean;
 }
 
 export function sellerProductBadges({
@@ -49,6 +56,7 @@ export function sellerProductBadges({
   hasFile,
   fileState,
   deliveryType,
+  salesEnabled,
 }: SellerBadgeInput): SellerBadge[] {
   const badges: SellerBadge[] = [];
   const rejected = moderationStatus === "REJECTED";
@@ -58,7 +66,7 @@ export function sellerProductBadges({
   // review alone.
   if (deliveryType === "HOSTED_ACCESS") {
     badges.push(rejected ? "rejected" : approved ? "ready" : "awaiting_approval");
-    return badges;
+    return salesEnabled === false ? badges.map((badge) => (badge === "ready" ? "prepared" : badge)) : badges;
   }
 
   // A rejection is always said, first, whatever the file says: it is the one
@@ -97,5 +105,8 @@ export function sellerProductBadges({
       break;
   }
 
+  if (salesEnabled === false) {
+    return badges.map((badge) => (badge === "ready" ? "prepared" : badge));
+  }
   return badges;
 }

@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import crypto from "crypto";
 import { rateLimiters, getClientIp } from "@/lib/rate-limit";
 import { forgotPasswordSchema, formatZodError } from "@/lib/validations";
+import { passwordResetUrl } from "@/lib/auth/email-verification";
 
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY);
@@ -75,9 +76,8 @@ export async function POST(req: Request) {
       },
     });
 
-    // Create reset URL
-    const baseUrl = process.env.NEXTAUTH_URL || "https://saiflow.io";
-    const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
+    // Reset link: opens the deployment whose database holds this token
+    const resetUrl = passwordResetUrl(resetToken);
 
     // Send email
     const resend = getResend();

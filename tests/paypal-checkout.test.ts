@@ -32,7 +32,12 @@ class FakeDecimal {
 
 type Row = Record<string, unknown> & { id: string };
 
-const db: { product: Row | null; sessions: Row[]; orders: Row[] } = { product: null, sessions: [], orders: [] };
+const db: { product: Row | null; sessions: Row[]; orders: Row[]; codes: Row[] } = {
+  product: null,
+  sessions: [],
+  orders: [],
+  codes: [],
+};
 const emails: Record<string, unknown>[] = [];
 const notifications: Record<string, unknown>[] = [];
 const paypalCalls: { op: string; args: unknown[] }[] = [];
@@ -123,6 +128,23 @@ const fake = {
       return { id: row.id };
     },
   },
+  discountCode: {
+    findUnique: async ({ where }: { where: { shopId_code: { shopId: string; code: string } } }) => {
+      const { shopId, code } = where.shopId_code;
+      const row = db.codes.find((c) => c.shopId === shopId && c.code === code);
+      return row ? { ...row } : null;
+    },
+    updateMany: async ({ where, data }: { where: { id: string }; data: { usedCount: { increment: number } } }) => {
+      let count = 0;
+      for (const row of db.codes) {
+        if (row.id === where.id) {
+          row.usedCount = (row.usedCount as number) + data.usedCount.increment;
+          count++;
+        }
+      }
+      return { count };
+    },
+  },
   // Transactions run one at a time: Postgres holds the claimed row's lock
   // until commit, so a second claim waits and then sees PAID.
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
@@ -142,12 +164,17 @@ let txQueue: Promise<void> = Promise.resolve();
 
 async function runTransaction(fn: (tx: unknown) => Promise<unknown>) {
   {
-    const snapshot = { sessions: db.sessions.map((s) => ({ ...s })), orders: db.orders.map((o) => ({ ...o })) };
+    const snapshot = {
+      sessions: db.sessions.map((s) => ({ ...s })),
+      orders: db.orders.map((o) => ({ ...o })),
+      codes: db.codes.map((c) => ({ ...c })),
+    };
     try {
       return await fn(fake);
     } catch (error) {
       db.sessions = snapshot.sessions;
       db.orders = snapshot.orders;
+      db.codes = snapshot.codes;
       throw error;
     }
   }
@@ -287,6 +314,7 @@ function product(over: Record<string, unknown> = {}): Row {
     fileKey: KEY,
     fileScanStatus: "SAFE",
     fileScanKey: KEY,
+    shopId: "shop_1",
     shop: { isActive: true, salesEnabled: true, slug: "my-shop" },
     ...over,
   };
@@ -296,6 +324,7 @@ beforeEach(() => {
   db.product = product();
   db.sessions = [];
   db.orders = [];
+  db.codes = [];
   emails.length = 0;
   notifications.length = 0;
   paypalCalls.length = 0;
@@ -673,5 +702,118 @@ describe("no secret reaches a log or a response", () => {
     const all = logs.join("\n");
     assert.ok(!all.includes("sandbox-secret-not-real"));
     assert.ok(!all.includes(String(s.merchantReferenceId)));
+  });
+});
+
+describe("discount codes on the PayPal path", () => {
+  const WITH_CODE = { productId: "prod_1", buyerEmail: "buyer@example.com", buyerName: "Test Buyer", discountCode: "save20" };
+
+  function code(over: Record<string, unknown> = {}): Row {
+    return {
+      id: "code_1",
+      shopId: "shop_1",
+      code: "SAVE20",
+      percentOff: 20,
+      productId: null,
+      maxUses: null,
+      usedCount: 0,
+      expiresAt: null,
+      active: true,
+      ...over,
+    };
+  }
+
+  test("the discounted SAR amount is recorded and converted with the same rate", async () => {
+    db.codes = [code()];
+    const res = await createOrder(WITH_CODE);
+    assert.equal(res.status, 200);
+    // 49.00 SAR less 20% is 39.20 SAR; at 3.75 SAR per USD that is 10.45 USD.
+    assert.equal(res.body.amountUsd, "10.45");
+
+    const s = db.sessions[0];
+    assert.equal(String(s.amount), "39.20");
+    assert.equal(s.currency, "SAR");
+    assert.equal(s.chargeAmount, "10.45");
+    assert.equal(s.chargeCurrency, "USD");
+    assert.equal(s.discountCodeId, "code_1");
+    assert.equal(String(s.originalAmount), "49.00");
+    assert.equal(String(s.discountAmount), "9.80");
+
+    const call = paypalCalls.find((c) => c.op === "createOrder");
+    assert.ok(call);
+    const [, input] = call.args as [unknown, Record<string, unknown>];
+    assert.equal(input.amountUsd, "10.45", "PayPal is asked for the discounted amount");
+    assert.equal(db.codes[0].usedCount, 0, "creating the order does not count a use");
+  });
+
+  test("a price sent from the browser is ignored, with or without a code", async () => {
+    db.codes = [code()];
+    const res = await createOrder({ ...WITH_CODE, amount: "0.01", finalAmount: "0.01", percentOff: 99 });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.amountUsd, "10.45");
+    assert.equal(String(db.sessions[0].amount), "39.20");
+  });
+
+  for (const [name, row] of [
+    ["unknown", null],
+    ["another shop's", code({ shopId: "shop_2" })],
+    ["inactive", code({ active: false })],
+    ["expired", code({ expiresAt: new Date("2020-01-01T00:00:00Z") })],
+    ["used-up", code({ maxUses: 3, usedCount: 3 })],
+    ["wrong-product", code({ productId: "prod_other" })],
+  ] as const) {
+    test(`an ${name} code is refused with the generic message and nothing is created`, async () => {
+      db.codes = row ? [row] : [];
+      const res = await createOrder(WITH_CODE);
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, "invalid_discount");
+      assert.equal(res.body.message, "This code isn't valid.");
+      assert.equal(db.sessions.length, 0);
+      assert.equal(paypalCalls.filter((c) => c.op === "createOrder").length, 0);
+    });
+  }
+
+  test("the use is counted once, at capture, and the Order records the discount", async () => {
+    db.codes = [code()];
+    await createOrder(WITH_CODE);
+    const s = db.sessions[0];
+    state.paypalOrder = () => paypalOrder({ ref: String(s.merchantReferenceId), value: "10.45" });
+    assert.equal(db.codes[0].usedCount, 0);
+
+    const res = await capture();
+    assert.equal(res.status, 200);
+    assert.equal(res.body.result, "paid");
+    assert.equal(db.orders.length, 1);
+    const order = db.orders[0];
+    assert.equal(String(order.price), "39.20", "the Order's price is what was paid");
+    assert.equal(order.discountCodeId, "code_1");
+    assert.equal(String(order.originalAmount), "49.00");
+    assert.equal(String(order.discountAmount), "9.80");
+    assert.equal(db.codes[0].usedCount, 1);
+
+    await capture();
+    await webhook(captureEvent(String(s.merchantReferenceId)));
+    assert.equal(db.orders.length, 1);
+    assert.equal(db.codes[0].usedCount, 1, "a repeated capture or webhook does not count twice");
+  });
+
+  test("paying the full-price amount against a discounted attempt is a mismatch and counts nothing", async () => {
+    db.codes = [code()];
+    await createOrder(WITH_CODE);
+    const s = db.sessions[0];
+    state.paypalOrder = () => paypalOrder({ ref: String(s.merchantReferenceId), value: "1.00" });
+    const res = await capture();
+    assert.equal(res.status, 409);
+    assert.equal(db.orders.length, 0);
+    assert.equal(db.codes[0].usedCount, 0);
+  });
+
+  test("a sale without a code leaves the discount fields empty", async () => {
+    const s = await createdAttempt();
+    state.paypalOrder = () => paypalOrder({ ref: String(s.merchantReferenceId) });
+    await capture();
+    assert.equal(db.orders[0].discountCodeId ?? null, null);
+    assert.equal(db.orders[0].originalAmount ?? null, null);
+    assert.equal(db.orders[0].discountAmount ?? null, null);
   });
 });

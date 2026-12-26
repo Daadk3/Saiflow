@@ -7,6 +7,7 @@ import { authOptions } from "@/app/api/auth/authOptions";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/formatDate";
 import { hostedAccessPath } from "@/lib/hosted-access/authorize";
+import { findOwnerInstance } from "@/lib/hosted-agents/access";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,8 @@ export default async function PurchasesPage() {
       product: { select: { slug: true, deliveryType: true, shop: { select: { name: true, slug: true } } } },
     },
   });
+  // The hosted مجيب pass delivers a workspace, not only its guide file.
+  const hostedAgent = await findOwnerInstance(email).catch(() => null);
   const reviewed = new Set(
     orders.length === 0
       ? []
@@ -67,6 +70,21 @@ export default async function PurchasesPage() {
         </Link>
         <h1 className="mt-3 text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="mt-1 text-sm text-gray-500">{t("subtitle", { email })}</p>
+
+        {hostedAgent ? (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-500/40 bg-[#0f0f0f] p-4">
+            <div className="min-w-0">
+              <p className="font-semibold text-gray-100">{t("hostedAgentTitle")}</p>
+              <p className="mt-0.5 text-sm text-gray-400">{t("hostedAgentBody")}</p>
+            </div>
+            <Link
+              href="/dashboard/agents"
+              className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white hover:bg-teal-400"
+            >
+              {t("hostedAgentCta")}
+            </Link>
+          </div>
+        ) : null}
 
         {orders.length === 0 ? (
           <p className="mt-8 rounded-xl border border-gray-800 bg-[#0f0f0f] p-6 text-center text-gray-400">{t("empty")}</p>

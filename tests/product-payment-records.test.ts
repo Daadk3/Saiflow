@@ -246,8 +246,13 @@ describe("the database refuses the delete, whatever order requests arrive in", (
       "product Product Restrict",
       "paymentSession PaymentSession? SetNull",
       "payout Payout? Restrict",
+      // A purchase outlives its discount code.
+      "discountCode DiscountCode? SetNull",
     ]);
-    assert.deepEqual(relations(modelBlock(schema, "PaymentSession")), ["product Product Restrict"]);
+    assert.deepEqual(relations(modelBlock(schema, "PaymentSession")), [
+      "product Product Restrict",
+      "discountCode DiscountCode? SetNull",
+    ]);
   });
 
   test("the schema's default foreign keys are in force, not Prisma's emulated relations", () => {
@@ -327,6 +332,8 @@ describe("the migration only adds, and replaces the two delete rules", () => {
       "20261124120000_user_terms_acceptance",
       "20261125120000_agent_waitlist",
       "20261203120000_payment_documents",
+      "20261215120000_discount_codes",
+      "20261219120000_hosted_agents",
     ]);
   });
 });

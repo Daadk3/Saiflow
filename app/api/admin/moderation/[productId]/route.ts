@@ -11,6 +11,7 @@ import { isChecklistPointId } from "@/lib/review-checklist";
 import { hostedAccessReady } from "@/lib/hosted-access/validate";
 import { HOSTED_ACCESS_READY_WHERE } from "@/lib/sellable";
 import { extrasAreSafe, noUnsafeExtrasWhere, reviewedExtraKeysWhere } from "@/lib/product-deliverables";
+import { notifyAgentKitLaunch } from "@/lib/agents/kit-launch";
 
 /** Approval refused inside the transaction: the file changed after the check. */
 class NotApprovable extends Error {}
@@ -159,6 +160,16 @@ export async function POST(
     await runAfterResponse(() =>
       notifyProductModerated({ productId, action, reason: reason?.trim() || null })
     );
+
+    // Agent kits only (lib/agents/kit-launch): a product that is not one of
+    // the eight kit slugs in the founder's own shop, a shop with sales off,
+    // a file that has not passed, an earlier approval in the history, or a
+    // non-production deployment sends nothing. Only that kit's own notify
+    // list is mailed, after the response, and a mail failure cannot undo
+    // the decision.
+    if (action === "APPROVED") {
+      await runAfterResponse(() => notifyAgentKitLaunch({ productId }));
+    }
 
     return NextResponse.json({
       id: updated.id,

@@ -4,11 +4,16 @@ import { getLocale } from "next-intl/server";
 import AgentDetail from "@/components/agents/AgentDetail";
 import { AGENTS, getAgent } from "@/components/agents/agents-data";
 import { agentsFont } from "@/components/agents/agents-font";
+import { getLiveKits } from "@/lib/agents/kit-listings";
+import { getLivePass } from "@/lib/hosted-agents/pass-listing";
 
 type Params = { id: string };
 
 // Only the eight agents in the catalog have a page.
 export const dynamicParams = false;
+
+// A kit whose product becomes sellable shows up within a minute.
+export const revalidate = 60;
 
 export function generateStaticParams(): Params[] {
   return AGENTS.map((agent) => ({ id: agent.id }));
@@ -44,5 +49,9 @@ export default async function AgentPage({ params }: { params: Promise<Params> })
   const agent = getAgent(id);
   if (!agent) notFound();
   const locale = (await getLocale()).startsWith("en") ? "en" : "ar";
-  return <AgentDetail agent={agent} fontVariableClass={agentsFont.variable} locale={locale} />;
+  // Empty unless a kit product in the founder shop is sellable (fails closed).
+  const liveKits = await getLiveKits();
+  // Null unless the hosted مجيب pass in the founder shop is sellable (fails closed).
+  const livePass = await getLivePass();
+  return <AgentDetail agent={agent} fontVariableClass={agentsFont.variable} locale={locale} liveKits={liveKits} livePass={livePass} />;
 }

@@ -204,3 +204,12 @@ export function verificationEmailOrigin(): string {
 export function verificationUrl(rawToken: string): string {
   return `${verificationEmailOrigin()}/verify-email?token=${encodeURIComponent(rawToken)}`;
 }
+
+/**
+ * Where password-reset links point. Same origin choice as verification links:
+ * the reset token lives in the database of the deployment that issued it, so
+ * a reset requested on a Preview must open that Preview, not the live site.
+ */
+export function passwordResetUrl(rawToken: string): string {
+  return `${verificationEmailOrigin()}/reset-password?token=${encodeURIComponent(rawToken)}`;
+}

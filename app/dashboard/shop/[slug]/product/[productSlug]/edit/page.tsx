@@ -73,6 +73,7 @@ export default function EditProductPage() {
   const locale = useLocale();
   const tLink = useTranslations("productLink");
   const [product, setProduct] = useState<Product | null>(null);
+  const [salesEnabled, setSalesEnabled] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
@@ -158,6 +159,7 @@ export default function EditProductPage() {
       // change to GET /api/products/[id] and no new field anywhere.
       setFileSafety(foundProduct.fileSafety ?? null);
       setFileState(foundProduct.fileState ?? null);
+      setSalesEnabled(shopData.salesEnabled === true);
 
       // Fetch full product details
       const productRes = await fetch(`/api/products/${foundProduct.id}`);
@@ -588,6 +590,7 @@ export default function EditProductPage() {
                         productLinkStatus({
                           moderationStatus: product.moderationStatus,
                           fileSafety,
+                          salesEnabled,
                         }),
                       ),
                     )}

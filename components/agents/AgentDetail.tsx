@@ -1,8 +1,15 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AGENTS, getCategory, mascotAlt, type Agent, type AgentsLocale } from "./agents-data";
+import type { LiveKits } from "@/lib/agents/kit-products";
+import type { LivePass } from "@/lib/hosted-agents/pass-listing";
+import AgentKitLink from "./AgentKitLink";
+import HostedPassLink from "./HostedPassLink";
+import HostedPassSteps from "./HostedPassSteps";
+import { HOSTED_PASS_COPY, passFor } from "./hosted-pass";
 import AgentNotifyForm from "./AgentNotifyForm";
 import HowItWorks from "./HowItWorks";
+import { agentStatus, hasLiveKit, liveKitFor } from "./kit-state";
 import Mascot from "./Mascot";
 import RiggedMascot from "./RiggedMascot";
 import { RIGS } from "./rigs";
@@ -11,19 +18,31 @@ import "./agents.css";
 /**
  * One agent's page. It only repeats what the catalog card already says
  * (name, what it does, group, models, status) plus the shared How it works
- * steps. No chat, no WhatsApp, nothing to buy: every agent is still planned.
- * The first agent also carries the launch "Notify me" form.
+ * steps. No chat and no WhatsApp. By default nothing is bought here: the
+ * page carries the "Notify me" form. Only when the server's getLiveKits()
+ * lists this agent does it say "Available now" and link to the kit's own
+ * product page instead.
  */
 export default function AgentDetail({
   agent,
   fontVariableClass,
   locale,
+  liveKits = {},
+  livePass = null,
 }: {
   agent: Agent;
   fontVariableClass: string;
   locale: AgentsLocale;
+  /** From getLiveKits() on the server. Empty: the page stays as the catalog says. */
+  liveKits?: LiveKits;
+  /** From getLivePass() on the server. Null: Customer Service stays as the catalog says. */
+  livePass?: LivePass | null;
 }) {
   const group = getCategory(agent.category);
+  const kit = liveKitFor(liveKits, agent.id);
+  // The hosted pass (Customer Service only) is the main offer when live.
+  const pass = passFor(livePass, agent.id);
+  const status = agentStatus(agent, kit ?? pass ?? undefined);
   const index = AGENTS.indexOf(agent);
 
   return (
@@ -64,13 +83,13 @@ export default function AgentDetail({
 
           <div className="agents-detail-body">
             <div className="agents-detail-pills">
-              <span className={agent.featured ? "agents-pill agents-status-first" : "agents-pill"}>
-                {agent.statusAr} ·{" "}
+              <span className={agent.featured || status.live ? "agents-pill agents-status-first" : "agents-pill"}>
+                {status.ar} ·{" "}
                 <span className="agents-en" lang="en">
-                  {agent.statusEn}
+                  {status.en}
                 </span>
               </span>
-              {agent.featured ? <span className="agents-pill agents-pill-soon">متاح قريبًا</span> : null}
+              {status.soon ? <span className="agents-pill agents-pill-soon">متاح قريبًا</span> : null}
             </div>
 
             <h1 id="agent-title" className="agents-detail-title">
@@ -89,9 +108,9 @@ export default function AgentDetail({
                   </span>
                 </dt>
                 <dd>
-                  <p className="agents-fact-ar">{agent.descAr}</p>
+                  <p className="agents-fact-ar">{pass ? HOSTED_PASS_COPY.descAr : agent.descAr}</p>
                   <p className="agents-fact-en agents-en" lang="en">
-                    {agent.descEn}
+                    {pass ? HOSTED_PASS_COPY.descEn : agent.descEn}
                   </p>
                 </dd>
               </div>
@@ -104,7 +123,18 @@ export default function AgentDetail({
                   </span>
                 </dt>
                 <dd className="agents-badges">
-                  <span className="agents-badge">ChatGPT · Claude · Gemini</span>
+                  <span className="agents-badge">
+                    {pass ? (
+                      <>
+                        {HOSTED_PASS_COPY.badgeAr} ·{" "}
+                        <span className="agents-en" lang="en">
+                          {HOSTED_PASS_COPY.badgeEn}
+                        </span>
+                      </>
+                    ) : (
+                      "ChatGPT · Claude · Gemini"
+                    )}
+                  </span>
                   <span className="agents-badge agents-badge-wa">
                     واتساب لاحقًا ·{" "}
                     <span className="agents-en" lang="en">
@@ -137,7 +167,14 @@ export default function AgentDetail({
                   </span>
                 </dt>
                 <dd>
-                  {agent.featured ? (
+                  {status.live ? (
+                    <>
+                      {status.ar} ·{" "}
+                      <span className="agents-en" lang="en">
+                        {status.en}
+                      </span>
+                    </>
+                  ) : agent.featured ? (
                     <>
                       {agent.statusAr}، متاح قريبًا ·{" "}
                       <span className="agents-en" lang="en">
@@ -157,18 +194,28 @@ export default function AgentDetail({
             </dl>
 
             <div className="agents-detail-actions">
-              {agent.featured ? (
-                // Saves an email for the launch message only. Nothing is sold here.
-                <div className="agents-detail-notify">
-                  <AgentNotifyForm
-                    agentSlug={agent.id}
-                    locale={locale}
-                    labelAr={agent.actionAr}
-                    labelEn={agent.actionEn}
-                    buttonClassName="agents-btn agents-btn-mint"
-                  />
-                </div>
-              ) : null}
+              {pass ? (
+                // Hosted pass live: its product page, the kit only as a secondary link.
+                <HostedPassLink pass={pass} kit={kit} className="agents-btn agents-btn-mint" />
+              ) : (
+                <>
+                  {kit ? (
+                    // Live only: a link to the kit's own product page.
+                    <AgentKitLink kit={kit} className="agents-btn agents-btn-mint" />
+                  ) : (
+                    // Saves an email for the launch message only.
+                    <div className="agents-detail-notify">
+                      <AgentNotifyForm
+                        agentSlug={agent.id}
+                        locale={locale}
+                        labelAr={agent.actionAr}
+                        labelEn={agent.actionEn}
+                        buttonClassName="agents-btn agents-btn-mint"
+                      />
+                    </div>
+                  )}
+                </>
+              )}
               <Link href="/agents#agents-catalog" className="agents-btn agents-btn-ghost agents-detail-back">
                 تصفّح الوكلاء ·{" "}
                 <span className="agents-en" lang="en">
@@ -179,7 +226,7 @@ export default function AgentDetail({
           </div>
         </article>
 
-        <HowItWorks />
+        {pass ? <HostedPassSteps /> : <HowItWorks live={hasLiveKit(liveKits)} />}
       </div>
     </div>
   );

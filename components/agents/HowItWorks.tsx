@@ -1,7 +1,20 @@
 import { HOW_STEPS } from "./agents-data";
 
-/** The three-step "How it works" panel, shared by the catalog and each agent page. */
-export default function HowItWorks({ id = "how-it-works" }: { id?: string }) {
+/**
+ * First step once at least one kit can be bought: present tense, and it
+ * names what is in a kit without saying every agent is out.
+ */
+const LIVE_FIRST_STEP = {
+  title: "حزمة الوكيل",
+  body: "تعليمات جاهزة وورقة لمعلومات نشاطك ودليل إعداد قصير.",
+  en: "The agent kit: ready instructions, a sheet for your business details and a short setup guide.",
+} as const;
+
+/**
+ * The three-step "How it works" panel, shared by the catalog and each agent
+ * page. `live` is true only when getLiveKits() listed at least one kit.
+ */
+export default function HowItWorks({ id = "how-it-works", live = false }: { id?: string; live?: boolean }) {
   const titleId = `${id}-title`;
   return (
     <section id={id} className="agents-how" aria-labelledby={titleId}>
@@ -19,25 +32,28 @@ export default function HowItWorks({ id = "how-it-works" }: { id?: string }) {
         </span>
       </p>
       <div className="agents-steps">
-        {HOW_STEPS.map((step) => (
-          <article key={step.n} className="agents-step">
-            <div className="agents-step-num" style={{ background: step.color }}>
-              {step.n}
-            </div>
-            <h3>{step.title}</h3>
-            {step.n === "٣" ? (
-              <p>
-                في <bdi>ChatGPT Projects</bdi> أو <bdi>Claude Projects</bdi> أو{" "}
-                <bdi>Gemini Gems</bdi>، ويبدأ العمل.
-              </p>
-            ) : (
-              <p>{step.body}</p>
-            )}
-            <span className="agents-step-en agents-en" lang="en">
-              {step.en}
-            </span>
-          </article>
-        ))}
+        {HOW_STEPS.map((base) => {
+          const step = live && base.n === "١" ? { ...base, ...LIVE_FIRST_STEP } : base;
+          return (
+            <article key={step.n} className="agents-step">
+              <div className="agents-step-num" style={{ background: step.color }}>
+                {step.n}
+              </div>
+              <h3>{step.title}</h3>
+              {step.n === "٣" ? (
+                <p>
+                  في <bdi>ChatGPT Projects</bdi> أو <bdi>Claude Projects</bdi> أو{" "}
+                  <bdi>Gemini Gems</bdi>، ويبدأ العمل.
+                </p>
+              ) : (
+                <p>{step.body}</p>
+              )}
+              <span className="agents-step-en agents-en" lang="en">
+                {step.en}
+              </span>
+            </article>
+          );
+        })}
       </div>
       <div className="agents-upg">
         {/* No date, price or channel list until they are decided: WhatsApp

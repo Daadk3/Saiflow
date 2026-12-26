@@ -39,6 +39,8 @@ import { normalizeBuyerName } from "@/lib/checkout/buyer-name";
 import { unsellableReason } from "@/lib/sellable";
 import { accountAllowed, productionAccountHere, withinFounderCap } from "@/lib/payments/live-mode";
 import { currentCheckoutAccess } from "@/lib/payments/request-access";
+import { hasCode } from "@/lib/discounts/code";
+import { INVALID_DISCOUNT, attemptDiscountFields, resolveDiscount, type AppliedDiscount } from "@/lib/discounts/resolve";
 
 /**
  * Checkout: the one place a purchase attempt begins.
@@ -51,8 +53,11 @@ import { currentCheckoutAccess } from "@/lib/payments/request-access";
  * `buyerEmail`, which is only where the receipt goes (lib/checkout/buyer-email),
  * and `buyerName`, which is only the name recorded for the founder
  * (lib/checkout/buyer-name). Neither decides anything about money, the
- * attempt or the file. The amount is the
- * row's price, the currency is the row's and must be SAR, the environment is
+ * attempt or the file. An optional `discountCode` is only the code's text:
+ * the server looks it up for this product's own shop and computes the
+ * amount itself (lib/discounts), and no amount is ever read from the body.
+ * The amount is the
+ * row's price, less a valid code, the currency is the row's and must be SAR, the environment is
  * the deployment's GEIDEA_ENV, and both Geidea URLs are built from the
  * deployment's own configured origin.
  *
@@ -270,6 +275,7 @@ async function currentAttempt(key: string): Promise<HeldAttempt | null> {
       buyerEmail: true,
       buyerName: true,
       order: { select: { id: true } },
+      discountCodeId: true,
     },
   });
 }
@@ -411,7 +417,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { productId, buyerEmail: submittedEmail, buyerName: submittedName } = await req.json();
+    const {
+      productId,
+      buyerEmail: submittedEmail,
+      buyerName: submittedName,
+      discountCode: submittedCode,
+    } = await req.json();
 
     if (!productId) {
       return NextResponse.json(
@@ -596,7 +607,39 @@ export async function POST(req: Request) {
     // this rail requires to be SAR. A price the formatter refuses (zero, or
     // more than two decimals) is a product that cannot be sold, not a
     // rounding to attempt.
-    const amount = canonicalAmount(product.price);
+    const fullAmount = canonicalAmount(product.price);
+
+    // DISCOUNT CODE (lib/discounts). Only the code's text comes from the
+    // request. It is looked up for this product's own shop, checked (active,
+    // not expired, under its limit, right product), and the amount is
+    // recomputed here from the row's price. Any refusal is one generic
+    // answer, and nothing is started. A code never counts as used here:
+    // that happens only when the payment is confirmed.
+    let amount = fullAmount;
+    let discount: AppliedDiscount | null = null;
+    if (fullAmount !== null && product.currency === CURRENCY && hasCode(submittedCode)) {
+      if (
+        !rateLimiters.discountCheck(getClientIp(req)).success ||
+        !rateLimiters.discountCheckShop(product.shopId).success
+      ) {
+        return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+      }
+      const resolved = await resolveDiscount({
+        shopId: product.shopId,
+        productId: product.id,
+        price: product.price,
+        rawCode: submittedCode,
+      });
+      if (resolved.kind === "invalid") {
+        log("log", "refused", { reason: "discount", detail: resolved.reason, product: product.id });
+        return NextResponse.json(
+          { error: INVALID_DISCOUNT, message: "This code isn't valid." },
+          { status: 400 }
+        );
+      }
+      discount = resolved.discount;
+      amount = discount.finalAmount;
+    }
     // A founder test charges a real card: small amounts only.
     if (access.kind === "founder_test" && amount !== null && !withinFounderCap(amount)) {
       log("warn", "refused", { reason: "founder_test_amount", product: product.id });
@@ -667,6 +710,7 @@ export async function POST(req: Request) {
       amount,
       currency: CURRENCY,
       presentation: presented,
+      discountCodeId: discount?.codeId ?? null,
     };
 
     const held = await currentAttempt(key);
@@ -737,7 +781,11 @@ export async function POST(req: Request) {
           merchantReferenceId,
           provider: "GEIDEA",
           productId: product.id,
-          amount: product.price,
+          // What will be charged: the row's price, or that price less the
+          // code. The callback is checked against this, and the Order, the
+          // commission and the seller's share are all computed from it.
+          amount: discount === null ? product.price : discount.finalAmount,
+          ...attemptDiscountFields(discount),
           currency: CURRENCY,
           environment,
           status: "CREATED",

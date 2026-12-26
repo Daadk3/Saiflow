@@ -454,12 +454,12 @@ describe("productLinkStatus mapping", () => {
 
   test("every state maps to a distinct message key", () => {
     const seen = new Set<string>();
-    for (const s of ["live", "reserved", "rejected"] as ProductLinkStatus[]) {
+    for (const s of ["live", "sales_off", "reserved", "rejected"] as ProductLinkStatus[]) {
       const key = productLinkStatusKey(s);
       assert.ok(!seen.has(key), `${key} used twice`);
       seen.add(key);
     }
-    assert.equal(seen.size, 3);
+    assert.equal(seen.size, 4);
   });
 
   test("the status module reads no scan internals and makes no server call", () => {
@@ -639,7 +639,7 @@ describe("status copy", () => {
   });
 
   test("every status maps to a key that exists in both locales", () => {
-    for (const s of ["live", "reserved", "rejected"] as ProductLinkStatus[]) {
+    for (const s of ["live", "sales_off", "reserved", "rejected"] as ProductLinkStatus[]) {
       const key = productLinkStatusKey(s);
       assert.ok(typeof en.productLink[key] === "string" && en.productLink[key].length > 0, `en ${key}`);
       assert.ok(typeof ar.productLink[key] === "string" && ar.productLink[key].length > 0, `ar ${key}`);
@@ -873,7 +873,7 @@ describe("responsive product row", () => {
     // Layout classes only. Every B-2 behaviour assertion above still applies;
     // this re-pins the three that a layout refactor could plausibly disturb.
     assert.match(row, /productUrl\(shop\.slug, product\.slug\)/);
-    assert.match(row, /productLinkStatusKey\(productLinkStatus\(product\)\)/);
+    assert.match(row, /productLinkStatusKey\(productLinkStatus\(\{ \.\.\.product, salesEnabled: salesOn \}\)\)/);
     assert.match(row, /!product\.hasFile && \(/);
     assert.ok(!/window\s*\.\s*location/.test(row), "row now reads window.location");
   });

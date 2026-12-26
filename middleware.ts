@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest, NextFetchEvent } from "next/server";
 import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
+import { BARE_PAGE_HEADER } from "@/lib/bare-page";
 
 // Locale prefix for the English slice, plus the existing dashboard session
 // guard. Arabic stays on the unprefixed URL. /en is rewritten onto the same
@@ -47,9 +48,16 @@ export default function middleware(request: NextRequest, event: NextFetchEvent) 
     return dashboardAuth(request as NextRequestWithAuth, event);
   }
 
+  // The hosted agent chat renders without the site's chrome (app/layout).
+  if (pathname.startsWith("/a/")) {
+    const headers = new Headers(request.headers);
+    headers.set(BARE_PAGE_HEADER, "1");
+    return NextResponse.next({ request: { headers } });
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/en", "/en/:path*"],
+  matcher: ["/dashboard/:path*", "/en", "/en/:path*", "/a/:path*"],
 };

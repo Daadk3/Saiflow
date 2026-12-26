@@ -160,6 +160,7 @@ model Shop {
   payouts         Payout[]
   shopSalesEvents ShopSalesEvent[]
   paymentDocuments PaymentDocumentApplication?
+  discountCodes   DiscountCode[]
 
   @@index([slug])
   @@index([isActive])
@@ -301,6 +302,9 @@ model Product {
   /// Verified-buyer reviews. Empty until a paid buyer writes one. The legacy
   /// Rating relation is unrelated and unused.
   reviews          ProductReview[]
+
+  /// Discount codes limited to this product (a code with no product covers the whole shop).
+  discountCodes DiscountCode[]
 
   @@unique([shopId, slug])
   @@index([shopId])
@@ -573,6 +577,20 @@ model Order {
   /// while it is still owed. Set once, by lib/payouts' recording, in the
   /// same transaction that creates the Payout.
   payoutId            String?
+
+  // ---------------------------------------------------------------------
+  // Discount code, copied from the PaymentSession at fulfilment. All three
+  // are null on an order bought at full price, and on every order from
+  // before discount codes existed. `price` and `grossAmount` stay what the
+  // buyer actually paid, so commission, payouts and revenue need no change:
+  // originalAmount = discountAmount + price holds exactly.
+  // ---------------------------------------------------------------------
+  /// The code used. SetNull: an order outlives its code.
+  discountCodeId String?
+  /// The product's full price when the attempt was made.
+  originalAmount Decimal? @db.Decimal(10, 2)
+  /// What the code took off.
+  discountAmount Decimal? @db.Decimal(10, 2)
   createdAt       DateTime @default(now())
 
   /// Restrict: a purchase outlives any attempt to delete its product. The
@@ -586,6 +604,7 @@ model Order {
   /// Restrict: a recorded payout is financial history and is never deleted
   /// out from under the orders it paid for.
   payout         Payout?         @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  discountCode   DiscountCode?   @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
   /// Reviews this purchase authorised. At most one, by the unique on
   /// ProductReview (orderId, productId).
   reviews        ProductReview[]
@@ -593,6 +612,7 @@ model Order {
   @@unique([paymentProvider, providerOrderId])
   @@index([productId])
   @@index([payoutId])
+  @@index([discountCodeId])
   @@index([customerEmail])
   @@index([createdAt])
 }
@@ -737,6 +757,18 @@ model PaymentSession {
   chargeCurrency      String?
   chargeRate          Decimal?             @db.Decimal(10, 4)
 
+  // ---------------------------------------------------------------------
+  // Discount code applied when the attempt was made (lib/discounts). Null
+  // at full price. `amount` above is already the discounted amount: it is
+  // what the provider is asked for and what every callback is checked
+  // against. These three only record why it is lower, so fulfilment can
+  // copy them onto the Order and count the use. The code is validated when
+  // the attempt is made and never again: a paid attempt is always honoured.
+  // ---------------------------------------------------------------------
+  discountCodeId String?
+  originalAmount Decimal? @db.Decimal(10, 2)
+  discountAmount Decimal? @db.Decimal(10, 2)
+
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -747,6 +779,8 @@ model PaymentSession {
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   /// The Order this attempt produced once PAID. Absent for every other status.
   order   Order?
+  /// SetNull: an attempt outlives its code.
+  discountCode DiscountCode? @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
 
   @@unique([provider, providerSessionId])
   @@unique([provider, providerOrderId])
@@ -832,6 +866,7 @@ model Rating {
   @@index([toUserId])
   @@index([productId])
 }
+
 /// AI Listing Assistant — one row per generation attempt.
 /// Powers durable per-user usage limits, auditability and quality measurement.
 /// Deliberately NOT ModerationEvent: moderation decisions and AI generations
@@ -1022,4 +1057,153 @@ model PaymentDocumentAccessLog {
   createdAt  DateTime            @default(now())
 
   @@index([shopId, createdAt])
+}
+
+/// A seller's discount code for one shop (lib/discounts).
+///
+/// A code belongs to exactly one shop and is never read without that shop's
+/// id, so one shop's code can never lower another shop's price. `code` is
+/// stored uppercase and is unique per shop. `productId` null means every
+/// product in the shop. `usedCount` goes up only inside the transaction
+/// that turns a paid attempt into an Order, never when a code is applied.
+model DiscountCode {
+  id         String    @id @default(cuid())
+  shopId     String
+  /// Uppercase. Unique per shop.
+  code       String
+  /// Whole percent, 1 to 100 by the database's CHECK. The API creates
+  /// 1 to 99 only: a 100% code would make a zero-amount payment, which no
+  /// payment path accepts, so checkout refuses any code that leaves nothing
+  /// to pay.
+  percentOff Int
+  /// Null: valid for every product in the shop.
+  productId  String?
+  /// Null: no limit.
+  maxUses    Int?
+  usedCount  Int       @default(0)
+  /// Null: never expires.
+  expiresAt  DateTime?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  shop            Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  /// Cascade: a code for one product has no meaning once that product is gone.
+  product         Product?         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orders          Order[]
+  paymentSessions PaymentSession[]
+
+  @@unique([shopId, code])
+  @@index([shopId])
+  @@index([productId])
+}
+
+/// Tone the hosted مجيب agent answers in (lib/hosted-agents/prompt).
+enum HostedAgentTone {
+  saudi_friendly
+  formal_ar
+  english
+}
+
+/// Where a hosted-agent message came from: the owner's test chat in
+/// /dashboard/agents, or the public chat at /a/<publicSlug>.
+enum HostedAgentChannel {
+  TEST
+  PUBLIC
+}
+
+enum HostedAgentMessageRole {
+  USER
+  ASSISTANT
+}
+
+/// One buyer's hosted مجيب (Customer Service) agent (lib/hosted-agents).
+///
+/// Not a product and not HostedAccess: a HOSTED_ACCESS product is a link to
+/// something a seller hosts elsewhere. This row is SaiFlow's own hosted
+/// agent, created the first time a paid order for the pass product
+/// (slug hosted-agent-mujeeb in the founder shop) is fulfilled, and topped up
+/// by every later one. One row per owner address and agent.
+///
+/// Quota: messagesTotal is what every grant added (300 per purchase);
+/// messagesUsed goes up by one, atomically and only while below the total,
+/// before any AI call (lib/hosted-agents/quota). The database's CHECK keeps
+/// 0 <= messagesUsed <= messagesTotal.
+model HostedAgentInstance {
+  id             String          @id @default(cuid())
+  /// The buyer's address from Order.customerEmail, trimmed and lower-cased.
+  /// The owner workspace matches the signed-in user's email to it.
+  ownerEmail     String
+  agentSlug      String          @default("customer-service")
+  /// The pass product the first grant came from. Not a foreign key: the
+  /// instance outlives any change to the listing.
+  productId      String
+  messagesTotal  Int             @default(0)
+  messagesUsed   Int             @default(0)
+  /// Random, unguessable, URL-safe. /a/<publicSlug>. Regenerating it makes
+  /// the old link stop working.
+  publicSlug     String          @unique
+  publicEnabled  Boolean         @default(true)
+  /// Owner setup. Empty until the owner saves it; the public chat stays
+  /// unavailable while businessName or details is empty.
+  businessName   String          @default("")
+  offer          String          @default("") @db.Text
+  details        String          @default("") @db.Text
+  tone           HostedAgentTone @default(saudi_friendly)
+  handoffContact String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  grants     HostedAgentGrant[]
+  messages   HostedAgentMessage[]
+  dailyUsage HostedAgentDailyUsage[]
+
+  @@unique([ownerEmail, agentSlug])
+}
+
+/// One paid order's messages. The unique orderId is what makes granting
+/// idempotent: an order can add its messages once, however many times its
+/// payment callback arrives.
+model HostedAgentGrant {
+  id         String   @id @default(cuid())
+  /// Order.id. Not a foreign key, so the Order model stays unchanged.
+  orderId    String   @unique
+  instanceId String
+  messages   Int
+  createdAt  DateTime @default(now())
+
+  /// Restrict: a grant is a record of what a purchase paid for.
+  instance HostedAgentInstance @relation(fields: [instanceId], references: [id], onDelete: Restrict)
+
+  @@index([instanceId])
+}
+
+/// Recent conversation lines for the owner's view in /dashboard/agents.
+/// Bounded per instance (lib/hosted-agents/messages); content is never
+/// logged.
+model HostedAgentMessage {
+  id             String                 @id @default(cuid())
+  instanceId     String
+  channel        HostedAgentChannel
+  /// Random id the chat page makes per visit, so lines can be grouped.
+  conversationId String
+  role           HostedAgentMessageRole
+  content        String                 @db.Text
+  createdAt      DateTime               @default(now())
+
+  instance HostedAgentInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, createdAt])
+}
+
+/// Messages reserved per instance per day (Asia/Riyadh calendar day,
+/// "YYYY-MM-DD"). A durable ceiling on top of the in-memory rate limiter,
+/// so abuse cannot spend a buyer's whole pass in one day.
+model HostedAgentDailyUsage {
+  instanceId String
+  day        String
+  count      Int    @default(0)
+
+  instance HostedAgentInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@id([instanceId, day])
 }

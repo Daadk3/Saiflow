@@ -87,7 +87,17 @@ describe("only what the storefront sells can reach checkout", () => {
       /let scriptUrl: string \| null = null;\s*if \(isGeideaConfigured\(\)\) \{\s*try \{\s*scriptUrl = checkoutScriptUrl\(\);\s*\} catch \{\s*scriptUrl = null;\s*\}\s*\}/,
       "a configuration it cannot use leaves only the hosted page, never an error page"
     );
-    assert.match(page, /<DropInCheckout productId=\{product\.id\} productHref=\{productHref\} scriptUrl=\{scriptUrl\} \/>/);
+    // The page hands the paying half to one client component, which mounts
+    // the card form with the same three values and an optional discount code.
+    assert.match(page, /<CheckoutPayment\s+productId=\{product\.id\}\s+productHref=\{productHref\}\s+scriptUrl=\{scriptUrl\}/);
+    const payment = strip(read("components/checkout/CheckoutPayment.tsx"));
+    assert.match(
+      payment,
+      /<DropInCheckout\s+productId=\{productId\}\s+productHref=\{productHref\}\s+scriptUrl=\{scriptUrl\}\s+discountCode=\{discountCode\}\s+onStarted=\{\(\) => setLocked\(true\)\}\s+\/>/
+    );
+    // It asks only the preview endpoint, and never sends an amount anywhere.
+    assert.deepEqual(payment.match(/fetch\("[^"]+"/g), ['fetch("/api/discount-codes/check"']);
+    assert.match(payment, /body: JSON\.stringify\(\{ productId, code \}\)/);
     assert.match(page, /robots: \{ index: false, follow: false \}/, "checkout is never indexed");
   });
 
@@ -97,7 +107,7 @@ describe("only what the storefront sells can reach checkout", () => {
     // off, otherwise only an allowlisted founder (tests/founder-live-test).
     assert.match(page, /const \{ access \} = await currentCheckoutAccess\(\);/);
     assert.match(page, /const formOffered = access\.kind !== "closed";/);
-    assert.match(page, /\{!formOffered \? \([\s\S]*payments_offTitle[\s\S]*\) : overFounderCap \? \([\s\S]*founderTestAmountTitle[\s\S]*\) : \([\s\S]*<DropInCheckout/);
+    assert.match(page, /\{!formOffered \? \([\s\S]*payments_offTitle[\s\S]*\) : overFounderCap \? \([\s\S]*founderTestAmountTitle[\s\S]*\) : \([\s\S]*<CheckoutPayment/);
   });
 });
 
@@ -168,7 +178,7 @@ describe("the embedded form is Geidea's, and the browser decides nothing (wiring
   test("one controller per mounted page, started from a scheduled callback, disposed when the page goes", () => {
     assert.match(
       dropin,
-      /useEffect\(\(\) => \{\s*if \(buyer === null\) return;\s*const instance = createDropInController\(productId, buyer\.email, buyer\.name, scriptUrl, browserHost\(\), setState\);\s*controller\.current = instance;\s*if \(container\.current !== null\) container\.current\.id = instance\.containerId;\s*const kickoff = window\.setTimeout\(\(\) => \{\s*void instance\.start\(\);\s*\}, 0\);\s*return \(\) => \{\s*window\.clearTimeout\(kickoff\);\s*instance\.dispose\(\);/
+      /useEffect\(\(\) => \{\s*if \(buyer === null\) return;\s*const instance = createDropInController\(productId, buyer\.email, buyer\.name, scriptUrl, browserHost\(\), setState, buyer\.discountCode\);\s*controller\.current = instance;\s*if \(container\.current !== null\) container\.current\.id = instance\.containerId;\s*const kickoff = window\.setTimeout\(\(\) => \{\s*void instance\.start\(\);\s*\}, 0\);\s*return \(\) => \{\s*window\.clearTimeout\(kickoff\);\s*instance\.dispose\(\);/
     );
     assert.match(dropin, /\}, \[productId, buyer, scriptUrl\]\);/);
     assert.match(dropin, /if \(resumeIfReturning\(productId, browserHost\(\)\)\) return;/, "a returning buyer is never asked for anything");

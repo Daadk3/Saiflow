@@ -207,6 +207,33 @@ export const rateLimiters = {
   agentWaitlist: (ip: string) =>
     rateLimit(`agent-waitlist:${ip}`, { windowMs: 60 * 60 * 1000, maxRequests: 5 }),
 
+  // Discount code checks (the checkout page's Apply button, and any checkout
+  // request that carries a code): 20 per 10 minutes per address. A buyer
+  // applies one code and pays; guessing codes needs thousands of tries. The
+  // answer to a wrong code is the same whatever was wrong with it.
+  discountCheck: (ip: string) =>
+    rateLimit(`discount-check:${ip}`, { windowMs: 10 * 60 * 1000, maxRequests: 20 }),
+
+  // The same guesses spread over many addresses still land on one shop:
+  // 300 checks per 10 minutes per shop, far above real use.
+  discountCheckShop: (shopId: string) =>
+    rateLimit(`discount-check-shop:${shopId}`, { windowMs: 10 * 60 * 1000, maxRequests: 300 }),
+
   agentWaitlistEmail: (email: string) =>
     rateLimit(`agent-waitlist-email:${email}`, { windowMs: 60 * 60 * 1000, maxRequests: 5 }),
+
+  // Hosted مجيب public chat (/a/<slug>): 20 messages per 10 minutes per
+  // address, and 60 per 10 minutes per agent instance however many
+  // addresses ask. In memory and per serverless instance, so this shapes
+  // traffic only. The spend control is in the database: the quota and the
+  // daily ceiling in lib/hosted-agents/quota.
+  hostedAgentIp: (ip: string) =>
+    rateLimit(`hosted-agent-ip:${ip}`, { windowMs: 10 * 60 * 1000, maxRequests: 20 }),
+
+  hostedAgentInstance: (instanceId: string) =>
+    rateLimit(`hosted-agent-instance:${instanceId}`, { windowMs: 10 * 60 * 1000, maxRequests: 60 }),
+
+  // The owner's test chat and settings, per account (see accountKey).
+  hostedAgentOwner: (account: string) =>
+    rateLimit(`hosted-agent-owner:${account}`, { windowMs: 10 * 60 * 1000, maxRequests: 60 }),
 };

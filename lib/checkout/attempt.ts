@@ -169,6 +169,8 @@ export interface CurrentAttempt {
   expiresAt: Date | null;
   createdAt: Date;
   order: { id: string } | null;
+  /** The discount code the attempt was made with; absent or null at full price. */
+  discountCodeId?: string | null;
 }
 
 /** What the route trusts for this request, all derived server-side. */
@@ -176,10 +178,12 @@ export interface Expected {
   tokenHash: string;
   productId: string;
   environment: "TEST" | "PRODUCTION";
-  /** The product row's price, canonicalised. */
+  /** The amount to charge, canonicalised: the product row's price, less a valid discount code. */
   amount: string;
   currency: string;
   presentation: Presentation;
+  /** The discount code this request resolved to; absent or null at full price. */
+  discountCodeId?: string | null;
 }
 
 export type OpenReason =
@@ -272,7 +276,10 @@ export function decide(attempt: CurrentAttempt, expected: Expected, now: Date): 
     attempt.provider !== "GEIDEA" ||
     attempt.environment !== expected.environment ||
     attempt.currency !== expected.currency ||
-    canonicalAmount(attempt.amount) !== expected.amount
+    canonicalAmount(attempt.amount) !== expected.amount ||
+    // Same amount under a different code is still a different purchase:
+    // the attempt would count a use for a code this request did not bring.
+    (attempt.discountCodeId ?? null) !== (expected.discountCodeId ?? null)
   ) {
     return { kind: "open", reason: "terms_changed" };
   }

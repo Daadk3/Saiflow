@@ -70,6 +70,8 @@ const NOT_AVAILABLE: Refusal = {
 
 export interface SellableForPayPal {
   id: string;
+  /** The product's own shop: the only shop whose discount codes may apply. */
+  shopId: string;
   name: string;
   price: unknown;
   amountSar: string;
@@ -128,5 +130,5 @@ export async function payPalSellable(
   const amountUsd = sarToUsd(amountSar, sarPerUsd);
   if (amountUsd === null) return { ok: false, refusal: { ...NOT_AVAILABLE, reason: "conversion" } };
 
-  return { ok: true, product: { id: product.id, name: product.name, price: product.price, amountSar, amountUsd } };
+  return { ok: true, product: { id: product.id, shopId: product.shopId, name: product.name, price: product.price, amountSar, amountUsd } };
 }

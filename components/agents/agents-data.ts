@@ -67,8 +67,8 @@ export const AGENTS: readonly Agent[] = [
     descEn: "Writes posts in your brand voice.",
     statusAr: "ضمن الخطة",
     statusEn: "Planned",
-    actionAr: "عرض الوكيل",
-    actionEn: "View agent",
+    actionAr: "أبلغني عند الإطلاق",
+    actionEn: "Notify me",
   },
   {
     id: "sales",
@@ -82,8 +82,8 @@ export const AGENTS: readonly Agent[] = [
     descEn: "Suggests offers, follows up on leads.",
     statusAr: "ضمن الخطة",
     statusEn: "Planned",
-    actionAr: "عرض الوكيل",
-    actionEn: "View agent",
+    actionAr: "أبلغني عند الإطلاق",
+    actionEn: "Notify me",
   },
   {
     id: "bookkeeping",
@@ -97,8 +97,8 @@ export const AGENTS: readonly Agent[] = [
     descEn: "Tidies expenses, invoices and totals.",
     statusAr: "ضمن الخطة",
     statusEn: "Planned",
-    actionAr: "عرض الوكيل",
-    actionEn: "View agent",
+    actionAr: "أبلغني عند الإطلاق",
+    actionEn: "Notify me",
   },
   {
     id: "social-media",
@@ -112,8 +112,8 @@ export const AGENTS: readonly Agent[] = [
     descEn: "Plans posts, ideas and hashtags.",
     statusAr: "ضمن الخطة",
     statusEn: "Planned",
-    actionAr: "عرض الوكيل",
-    actionEn: "View agent",
+    actionAr: "أبلغني عند الإطلاق",
+    actionEn: "Notify me",
   },
   {
     id: "appointments",
@@ -127,8 +127,8 @@ export const AGENTS: readonly Agent[] = [
     descEn: "Organises bookings and reminders.",
     statusAr: "ضمن الخطة",
     statusEn: "Planned",
-    actionAr: "عرض الوكيل",
-    actionEn: "View agent",
+    actionAr: "أبلغني عند الإطلاق",
+    actionEn: "Notify me",
   },
   {
     id: "research",
@@ -142,8 +142,8 @@ export const AGENTS: readonly Agent[] = [
     descEn: "Finds information and sums it up.",
     statusAr: "ضمن الخطة",
     statusEn: "Planned",
-    actionAr: "عرض الوكيل",
-    actionEn: "View agent",
+    actionAr: "أبلغني عند الإطلاق",
+    actionEn: "Notify me",
   },
   {
     id: "personal-assistant",
@@ -157,8 +157,8 @@ export const AGENTS: readonly Agent[] = [
     descEn: "Sorts tasks and drafts your messages.",
     statusAr: "ضمن الخطة",
     statusEn: "Planned",
-    actionAr: "عرض الوكيل",
-    actionEn: "View agent",
+    actionAr: "أبلغني عند الإطلاق",
+    actionEn: "Notify me",
   },
 ];
 

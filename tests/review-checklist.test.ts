@@ -411,8 +411,18 @@ describe("file facts from the bytes", () => {
   });
 
   test("unrecognised bytes do not open and are not text-checked", () => {
-    const facts = extractFileFacts(new TextEncoder().encode("MZ this is not a deliverable at all"));
+    // Binary bytes (an MZ header with NULs and 0xff), not printable text:
+    // since plain text became a real .txt deliverable, text no longer counts as unrecognised.
+    const facts = extractFileFacts(
+      new Uint8Array([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00, 0x04, 0x00, 0xff, 0xff]),
+    );
     assert.deepEqual([facts.opens, facts.textChecked, facts.kind], [false, false, null]);
+  });
+
+  test("a short plain-text buffer is a text file that opens", () => {
+    const facts = extractFileFacts(new TextEncoder().encode("Short notes."));
+    assert.equal(facts.kind, "text");
+    assert.equal(facts.opens, true);
   });
 
   test("facts are codes and counts only, never the file's text", () => {
