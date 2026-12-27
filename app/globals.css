@@ -253,6 +253,14 @@ select:focus-visible {
   color: #d1d5db;
 }
 
+.blog-table-label {
+  display: none;
+}
+
+.blog-table-value {
+  display: inline;
+}
+
 @media (max-width: 768px) {
   .blog-article a {
     min-height: 0;
@@ -265,9 +273,66 @@ select:focus-visible {
     font-size: 1.3rem;
   }
 
+  .blog-table-wrap {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .blog-article table,
+  .blog-article thead,
+  .blog-article tbody,
+  .blog-article tr,
+  .blog-article th,
+  .blog-article td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
   .blog-article table {
-    min-width: 32rem;
-    font-size: 0.88rem;
+    font-size: 0.95rem;
+  }
+
+  .blog-article thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .blog-article tbody tr {
+    margin: 0 0 0.85rem;
+    border: 1px solid #1f2937;
+    border-radius: 0.9rem;
+    background: #111111;
+    overflow: hidden;
+  }
+
+  .blog-article td {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid #1f2937;
+    white-space: normal;
+  }
+
+  .blog-article td:last-child {
+    border-bottom: 0;
+  }
+
+  .blog-table-label {
+    display: block;
+    color: #ffffff;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+  }
+
+  .blog-table-value {
+    display: block;
   }
 }
 

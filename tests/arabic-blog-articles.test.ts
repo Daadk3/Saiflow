@@ -64,6 +64,7 @@ describe("Arabic blog routes", () => {
       assert.equal((article.html.match(/<h1[\s>]/g) ?? []).length, 0);
       assert.ok(article.bodyMarkdown.startsWith(`# ${article.h1}`));
       assert.match(article.html, /<table>/);
+      assert.match(article.html, /blog-table-label/);
       assert.match(article.html, /<blockquote>/);
       assert.match(article.html, /<ul>|<ol>/);
     }
@@ -153,6 +154,16 @@ describe("Arabic blog links, sitemap, and source text", () => {
     }
     const html = renderArticleMarkdown("[مميزات](https://www.saiflow.io/features)");
     assert.match(html, /href="\/features"/);
+  });
+
+  test("tables expose header labels so narrow screens can stack each row", () => {
+    const html = renderArticleMarkdown("| المعيار | ساي فلو |\n|---|---|\n| الرسوم | عمولة 7% |");
+    assert.match(html, /<span class="blog-table-label">المعيار<\/span>/);
+    assert.match(html, /<span class="blog-table-value">الرسوم<\/span>/);
+    assert.match(html, /<span class="blog-table-label">ساي فلو<\/span>/);
+    const css = read("app/globals.css");
+    assert.match(css, /\.blog-table-label/);
+    assert.match(css, /@media \(max-width: 640px\)/);
   });
 
   test("sitemap lists both article URLs through the existing static pages", () => {

@@ -60,7 +60,15 @@ function renderTable(rows: string[]): string {
   const body = rows.slice(2).map(splitTableRow);
   const thead = `<thead><tr>${header.map((cell) => `<th>${renderInline(cell)}</th>`).join("")}</tr></thead>`;
   const tbody = `<tbody>${body
-    .map((cells) => `<tr>${cells.map((cell) => `<td>${renderInline(cell)}</td>`).join("")}</tr>`)
+    .map(
+      (cells) =>
+        `<tr>${cells
+          .map((cell, index) => {
+            const label = renderInline(header[index] ?? "");
+            return `<td><span class="blog-table-label">${label}</span><span class="blog-table-value">${renderInline(cell)}</span></td>`;
+          })
+          .join("")}</tr>`
+    )
     .join("")}</tbody>`;
   return `<div class="blog-table-wrap"><table>${thead}${tbody}</table></div>`;
 }
