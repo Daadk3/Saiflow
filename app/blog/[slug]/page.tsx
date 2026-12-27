@@ -1,6 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import ArabicArticle from "@/components/blog/ArabicArticle";
+import {
+  ARABIC_BLOG_SLUGS,
+  isArabicBlogSlug,
+  loadArabicBlogArticle,
+} from "@/lib/blog/articles";
 
 interface BlogPost {
   slug: string;
@@ -44,12 +51,52 @@ const blogPosts: Record<string, BlogPost> = {
   },
 };
 
+export function generateStaticParams() {
+  return [
+    ...Object.keys(blogPosts).map((slug) => ({ slug })),
+    ...ARABIC_BLOG_SLUGS.map((slug) => ({ slug })),
+  ];
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  if (!isArabicBlogSlug(slug)) return {};
+  const article = loadArabicBlogArticle(slug);
+  return {
+    title: article.title,
+    description: article.description,
+    alternates: { canonical: article.canonicalUrl },
+    openGraph: {
+      title: article.title,
+      description: article.description,
+      url: article.canonicalUrl,
+      siteName: "Saiflow",
+      locale: "ar_SA",
+      type: "article",
+    },
+    twitter: {
+      card: "summary",
+      title: article.title,
+      description: article.description,
+    },
+  };
+}
+
 export default async function BlogPostPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const resolvedParams = await params;
+
+  if (isArabicBlogSlug(resolvedParams.slug)) {
+    return <ArabicArticle article={loadArabicBlogArticle(resolvedParams.slug)} />;
+  }
+
   const post = blogPosts[resolvedParams.slug];
 
   if (!post) {
@@ -141,4 +188,3 @@ export default async function BlogPostPage({
     </div>
   );
 }
-
