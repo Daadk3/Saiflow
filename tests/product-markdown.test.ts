@@ -42,7 +42,8 @@ describe("markdown renders as formatted text", () => {
 
   test("headings and lists become real elements", () => {
     const html = renderProductMarkdown("# العنوان\n\n- بند أول\n- بند ثان\n\n1. خطوة");
-    assert.match(html, /<h1 dir="auto">العنوان<\/h1>/);
+    assert.match(html, /<h2 dir="auto">العنوان<\/h2>/);
+    assert.ok(!html.includes("<h1"));
     assert.match(html, /<ul>/);
     assert.match(html, /<li dir="auto">بند أول<\/li>/);
     assert.match(html, /<ol>/);
@@ -74,6 +75,49 @@ describe("raw HTML and unsafe links never reach the page", () => {
     assert.equal(safeHref("https://www.saiflow.io/support"), "https://www.saiflow.io/support");
     const html = renderProductMarkdown("[الدعم](https://www.saiflow.io/support)");
     assert.match(html, /href="https:\/\/www.saiflow.io\/support"/);
+  });
+});
+
+describe("generated HTML is not rewritten by later formatting", () => {
+  test("underscores and asterisks inside a link href stay intact", () => {
+    const html = renderProductMarkdown("[الملف](https://example.com/my_file_name)");
+    assert.match(html, /href="https:\/\/example.com\/my_file_name"/);
+    assert.ok(!html.includes("<em>"));
+    const starred = renderProductMarkdown("[نجمة](https://example.com/foo*bar*baz)");
+    assert.match(starred, /href="https:\/\/example.com\/foo\*bar\*baz"/);
+    assert.ok(!starred.includes("<em>"));
+  });
+
+  test("code spans keep underscores and asterisks", () => {
+    const html = renderProductMarkdown("افتح `start_here_guide.pdf` ثم `*raw*`");
+    assert.match(html, /<code>start_here_guide.pdf<\/code>/);
+    assert.match(html, /<code>\*raw\*<\/code>/);
+    assert.ok(!html.includes("<em>"));
+  });
+});
+
+describe("underscore emphasis only at word boundaries", () => {
+  test("snake_case words and file names keep their underscores", () => {
+    const html = renderProductMarkdown("حمل start_here_guide.pdf من المجلد");
+    assert.match(html, /start_here_guide\.pdf/);
+    assert.ok(!html.includes("<em>"));
+    assert.equal(productPlainText("حمل start_here_guide.pdf من المجلد"), "حمل start_here_guide.pdf من المجلد");
+  });
+
+  test("underscore italic still works around a word", () => {
+    const html = renderProductMarkdown("هذا _مهم_ جدا");
+    assert.match(html, /<em>مهم<\/em>/);
+    assert.equal(productPlainText("هذا _مهم_ جدا"), "هذا مهم جدا");
+  });
+});
+
+describe("description headings sit below the product title", () => {
+  test("# ## ### become h2 h3 h4", () => {
+    const html = renderProductMarkdown("# أول\n## ثان\n### ثالث");
+    assert.match(html, /<h2 dir="auto">أول<\/h2>/);
+    assert.match(html, /<h3 dir="auto">ثان<\/h3>/);
+    assert.match(html, /<h4 dir="auto">ثالث<\/h4>/);
+    assert.ok(!html.includes("<h1"));
   });
 });
 

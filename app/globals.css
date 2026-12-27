@@ -102,23 +102,23 @@ select:focus-visible {
 }
 
 /* Seller product descriptions rendered from a small Markdown subset. */
-.product-description h1,
 .product-description h2,
-.product-description h3 {
+.product-description h3,
+.product-description h4 {
   color: #ffffff;
   font-weight: 600;
   margin-top: 1.25rem;
   margin-bottom: 0.5rem;
   line-height: 1.4;
 }
-.product-description h1 { font-size: 1.35rem; }
-.product-description h2 { font-size: 1.2rem; }
-.product-description h3 { font-size: 1.05rem; }
+.product-description h2 { font-size: 1.35rem; }
+.product-description h3 { font-size: 1.2rem; }
+.product-description h4 { font-size: 1.05rem; }
 .product-description p { margin-top: 0.75rem; }
 .product-description p:first-child,
-.product-description h1:first-child,
 .product-description h2:first-child,
 .product-description h3:first-child,
+.product-description h4:first-child,
 .product-description ul:first-child,
 .product-description ol:first-child {
   margin-top: 0;
@@ -143,9 +143,9 @@ select:focus-visible {
   border-radius: 0.25rem;
   padding: 0.1rem 0.3rem;
 }
-.product-description-card h1,
 .product-description-card h2,
 .product-description-card h3,
+.product-description-card h4,
 .product-description-card p,
 .product-description-card ul,
 .product-description-card ol {

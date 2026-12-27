@@ -44,20 +44,48 @@ export function safeHref(raw: string): string | null {
   }
 }
 
+/** Placeholder that cannot appear in escaped seller text. */
+const SLOT = "\u0000";
+
+/**
+ * Underscore emphasis only at word boundaries, so snake_case names and
+ * file names such as start_here_guide.pdf keep their underscores.
+ */
+const UNDERSCORE_BOLD = /(^|[^\p{L}\p{N}_])__([^_\n]+)__(?![\p{L}\p{N}_])/gu;
+const UNDERSCORE_ITALIC = /(^|[^\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/gu;
+
+function applyEmphasis(text: string): string {
+  let next = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  next = next.replace(UNDERSCORE_BOLD, "$1<strong>$2</strong>");
+  next = next.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+  next = next.replace(UNDERSCORE_ITALIC, "$1<em>$2</em>");
+  return next;
+}
+
+function restoreSlots(text: string, slots: string[]): string {
+  return text.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => slots[Number(index)] ?? "");
+}
+
 function renderInline(escaped: string): string {
-  let text = escaped.replace(/`([^`]+)`/g, "<code>$1</code>");
+  const slots: string[] = [];
+  const stash = (html: string) => {
+    slots.push(html);
+    return `${SLOT}${slots.length - 1}${SLOT}`;
+  };
+
+  // Code and links become HTML first. Later emphasis must not rewrite
+  // href values or the text inside <code>.
+  let text = escaped.replace(/`([^`]+)`/g, (_match, code: string) => stash(`<code>${code}</code>`));
 
   text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label: string, href: string) => {
     const safe = safeHref(href);
     if (!safe) return label;
-    return `<a href="${escapeHtml(safe)}" rel="noopener noreferrer" target="_blank">${label}</a>`;
+    return stash(
+      `<a href="${escapeHtml(safe)}" rel="noopener noreferrer" target="_blank">${applyEmphasis(label)}</a>`,
+    );
   });
 
-  text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-  text = text.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
-  text = text.replace(/(^|[^_])_([^_\n]+)_(?!_)/g, "$1<em>$2</em>");
-  return text;
+  return restoreSlots(applyEmphasis(text), slots);
 }
 
 function isBlockStart(line: string): boolean {
@@ -84,7 +112,9 @@ export function renderProductMarkdown(source: string | null | undefined): string
 
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     if (heading) {
-      const level = heading[1].length;
+      // The product name is already the page h1, so description headings
+      // start at h2 and keep the same visual sizes.
+      const level = heading[1].length + 1;
       html.push(`<h${level} dir="auto">${renderInline(escapeHtml(heading[2].trim()))}</h${level}>`);
       i += 1;
       continue;
@@ -126,9 +156,9 @@ function stripInlineMarkdown(text: string): string {
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/__([^_]+)__/g, "$1")
+    .replace(UNDERSCORE_BOLD, "$1$2")
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1$2")
-    .replace(/(^|[^_])_([^_\n]+)_(?!_)/g, "$1$2");
+    .replace(UNDERSCORE_ITALIC, "$1$2");
 }
 
 /**
