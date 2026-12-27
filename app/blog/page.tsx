@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { listArabicBlogArticles } from "@/lib/blog/articles";
 
 // Sample blog posts data
 const blogPosts = [
@@ -18,6 +19,8 @@ const blogPosts = [
 const categories = ["All", "Product", "Tips", "Marketing", "Updates"];
 
 export default function BlogPage() {
+  const arabicPosts = listArabicBlogArticles();
+
   return (
     <div className="bg-[#0a0a0a] min-h-screen">
       {/* Header */}
@@ -51,6 +54,27 @@ export default function BlogPage() {
 
           {/* Blog Posts Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {arabicPosts.map((post) => (
+              <Link
+                key={post.slug}
+                href={post.path}
+                lang={post.language}
+                dir="rtl"
+                className="group bg-[#111111] rounded-2xl border border-gray-800 hover:border-teal-500/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
+              >
+                <div className="p-6">
+                  <h2 className="text-xl font-semibold text-white mb-2 group-hover:text-teal-400 transition-colors">
+                    {post.title}
+                  </h2>
+                  <p className="text-gray-400 text-sm leading-7 mb-4">
+                    {post.description}
+                  </p>
+                  <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <span>{post.author}</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
             {blogPosts.map((post) => (
               <Link
                 key={post.slug}

@@ -1,0 +1,25 @@
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "@id": "https://www.saiflow.io/blog/how-to-sell-digital-product#breadcrumb",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "الرئيسية",
+      "item": "https://www.saiflow.io/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "المدونة",
+      "item": "https://www.saiflow.io/blog"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "كيف أبيع منتجا رقميا",
+      "item": "https://www.saiflow.io/blog/how-to-sell-digital-product"
+    }
+  ]
+}
