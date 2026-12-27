@@ -236,7 +236,7 @@ export default async function ProductPage({
   );
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-[#0a0a0a] pb-48 lg:pb-0">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       {/* Header */}
       <header className="border-b border-gray-800 bg-[#0a0a0a]">
@@ -481,7 +481,7 @@ export default async function ProductPage({
       </main>
 
       {/* Mobile sticky bar */}
-      <div className="fixed bottom-0 start-0 end-0 bg-[#111111] border-t border-gray-800 p-4 lg:hidden flex items-center justify-between z-50">
+      <div className="fixed bottom-0 start-0 end-0 z-40 bg-[#111111] border-t border-gray-800 p-4 lg:hidden flex items-center justify-between" data-product-buy-bar="">
         <div>
           <p className="text-xs text-gray-400">{t("storefront.productDetail.getThisProduct")}</p>
           <ProductPrice
