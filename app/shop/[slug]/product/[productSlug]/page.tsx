@@ -22,6 +22,7 @@ import { ProductPrice } from "@/components/storefront/ProductPrice";
 import { ProductLandingSections } from "@/components/storefront/ProductLandingSections";
 import { hasLandingContent, publicOffer, readLanding, type ProductLanding } from "@/lib/product-landing";
 import { redirectLegacyShopPath } from "@/lib/shop-slug-redirect";
+import { internalTestStoreRobots } from "@/lib/internal-test-store";
 
 const BASE_URL = "https://www.saiflow.io";
 
@@ -137,10 +138,13 @@ export async function generateMetadata({
     `${product.name} — ${product.shop.name} on Saiflow`;
   const image = product.thumbnailUrl || `${BASE_URL}/og-image.png`;
 
+  const robots = internalTestStoreRobots(slug);
+
   return {
     title,
     description,
     alternates: { canonical: url },
+    ...(robots ? { robots } : {}),
     openGraph: {
       title,
       description,

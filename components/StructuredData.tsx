@@ -4,7 +4,7 @@ export default function StructuredData() {
     "@type": "WebApplication",
     "name": "Saiflow",
     "url": "https://www.saiflow.io",
-    "description": "Platform for selling digital products, courses, and memberships",
+    "description": "An Arabic-first platform for digital products in Arabic and English",
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "Web",
     "offers": {
