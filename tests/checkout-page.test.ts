@@ -354,7 +354,9 @@ describe("the Buy button opens SaiFlow's checkout page", () => {
     // One Buy button, shown only while the store's sales are on, and placed
     // in the hero, the long-page repeat, and the mobile bar.
     assert.equal((productPage.match(/<BuyButton checkoutHref=\{checkoutHref\} sellable preLaunchMode=\{preLaunchMode\} \/>/g) ?? []).length, 1);
-    assert.equal((productPage.match(/\{purchase\}/g) ?? []).length, 3);
+    assert.equal((productPage.match(/<BuyButton checkoutHref=\{checkoutHref\} sellable preLaunchMode=\{preLaunchMode\} compact \/>/g) ?? []).length, 1);
+    assert.equal((productPage.match(/\{purchase\}/g) ?? []).length, 2);
+    assert.equal((productPage.match(/\{purchaseBar\}/g) ?? []).length, 1);
     assert.match(productPage, /salesOpen \? \(/);
   });
 });

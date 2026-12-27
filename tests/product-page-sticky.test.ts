@@ -47,4 +47,14 @@ describe("the two mobile bars never share the bottom of a product page", () => {
     assert.ok(page.includes("pb-48 lg:pb-0"));
     assert.ok(footer.includes("pb-48 lg:pb-16"));
   });
+
+  test("the sticky bar shows the unavailable message once, in a compact control", () => {
+    const page = read("app/shop/[slug]/product/[productSlug]/page.tsx");
+    const button = read("app/shop/[slug]/product/[productSlug]/BuyButton.tsx");
+    assert.match(page, /<BuyButton checkoutHref=\{checkoutHref\} sellable preLaunchMode=\{preLaunchMode\} compact \/>/);
+    assert.match(page, /\{purchaseBar\}/);
+    assert.match(button, /if \(compact\) \{[\s\S]*preLaunch\.comingSoon/);
+    const compactBlock = button.slice(button.indexOf("if (compact)"), button.indexOf("return (\n      <div className=\"space-y-3\">"));
+    assert.ok(!compactBlock.includes("checkoutDisabled"));
+  });
 });

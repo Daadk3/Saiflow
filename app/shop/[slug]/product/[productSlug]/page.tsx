@@ -218,6 +218,11 @@ export default async function ProductPage({
       {t("storefront.productDetail.notAvailableForSale")}
     </p>
   );
+  const purchaseBar = salesOpen ? (
+    <BuyButton checkoutHref={checkoutHref} sellable preLaunchMode={preLaunchMode} compact />
+  ) : (
+    purchase
+  );
 
   const jsonLd = serializeJsonLd(
     buildProductJsonLd({
@@ -493,7 +498,7 @@ export default async function ProductPage({
             size="bar"
           />
         </div>
-        <div className="flex-1 ps-4">{purchase}</div>
+        <div className="flex-1 ps-4">{purchaseBar}</div>
       </div>
     </div>
   );
