@@ -43,7 +43,7 @@ export default function Footer() {
   }
 
   return (
-    <footer role="contentinfo" aria-label={t('footer.ariaFooter')} className="bg-[#0a0a0a] border-t border-gray-800 py-16 px-4">
+    <footer role="contentinfo" aria-label={t('footer.ariaFooter')} className="bg-[#0a0a0a] border-t border-gray-800 px-4 pt-16 pb-48 lg:pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top grid */}
         <div className="grid gap-12 lg:grid-cols-5">

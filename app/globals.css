@@ -101,6 +101,64 @@ select:focus-visible {
   transform: translateY(0);
 }
 
+/* Seller product descriptions rendered from a small Markdown subset. */
+.product-description h2,
+.product-description h3,
+.product-description h4 {
+  color: #ffffff;
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}
+.product-description h2 { font-size: 1.35rem; }
+.product-description h3 { font-size: 1.2rem; }
+.product-description h4 { font-size: 1.05rem; }
+.product-description p { margin-top: 0.75rem; }
+.product-description p:first-child,
+.product-description h2:first-child,
+.product-description h3:first-child,
+.product-description h4:first-child,
+.product-description ul:first-child,
+.product-description ol:first-child {
+  margin-top: 0;
+}
+.product-description ul,
+.product-description ol {
+  margin-top: 0.75rem;
+  padding-inline-start: 1.25rem;
+}
+.product-description ul { list-style: disc; }
+.product-description ol { list-style: decimal; }
+.product-description li { margin-top: 0.25rem; }
+.product-description strong { color: #ffffff; font-weight: 600; }
+.product-description em { font-style: italic; }
+.product-description a {
+  color: #2dd4bf;
+  text-decoration: underline;
+}
+.product-description code {
+  font-size: 0.9em;
+  background: #1a1a1a;
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.3rem;
+}
+.product-description-card h2,
+.product-description-card h3,
+.product-description-card h4,
+.product-description-card p,
+.product-description-card ul,
+.product-description-card ol {
+  margin-top: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.product-description-card ul,
+.product-description-card ol {
+  padding-inline-start: 1rem;
+}
+
 /* Secondary button style */
 .btn-secondary {
   display: inline-flex;

@@ -2,10 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { isPublicProductPath } from '@/lib/product-page-path';
 
 export default function StickyMobileCTA() {
   const t = useTranslations('cta');
+  const pathname = usePathname();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -18,7 +21,8 @@ export default function StickyMobileCTA() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  if (!isVisible) return null;
+  // Product pages already pin a buy bar to the bottom of the screen.
+  if (!isVisible || isPublicProductPath(pathname)) return null;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden animate-slide-up">

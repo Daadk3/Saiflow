@@ -18,6 +18,11 @@ interface BuyButtonProps {
    */
   sellable?: boolean;
   preLaunchMode?: boolean;
+  /**
+   * Sticky mobile bar: one compact control. The unavailable message is
+   * shown once, and allowed to wrap, so it stays fully readable.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -31,7 +36,7 @@ interface BuyButtonProps {
  * Presentation only. The authority remains isDeliverableSafe on the server,
  * enforced at checkout and download; nothing here can grant a sale.
  */
-export default function BuyButton({ checkoutHref, sellable = false, preLaunchMode = false }: BuyButtonProps) {
+export default function BuyButton({ checkoutHref, sellable = false, preLaunchMode = false, compact = false }: BuyButtonProps) {
   const t = useTranslations();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -51,6 +56,16 @@ export default function BuyButton({ checkoutHref, sellable = false, preLaunchMod
   // Pre-launch disabled state — takes precedence over the sellable branch
   // so a missing file in pre-launch mode still shows "Coming Soon" copy.
   if (preLaunchMode) {
+    if (compact) {
+      return (
+        <button
+          disabled
+          className="w-full bg-gray-600 cursor-not-allowed text-gray-300 px-3 py-2 rounded-xl text-sm font-semibold leading-snug text-center whitespace-normal"
+        >
+          {t("preLaunch.comingSoon")}
+        </button>
+      );
+    }
     return (
       <div className="space-y-3">
         <button
@@ -71,6 +86,16 @@ export default function BuyButton({ checkoutHref, sellable = false, preLaunchMod
 
   // Not sellable: a disabled state rather than a live CTA.
   if (!sellable) {
+    if (compact) {
+      return (
+        <button
+          disabled
+          className="w-full bg-gray-600 cursor-not-allowed text-gray-300 px-3 py-2 rounded-xl text-sm font-semibold leading-snug text-center whitespace-normal"
+        >
+          {t("storefront.productDetail.notAvailableForPurchase")}
+        </button>
+      );
+    }
     return (
       <div className="space-y-3">
         <button
@@ -94,7 +119,7 @@ export default function BuyButton({ checkoutHref, sellable = false, preLaunchMod
       <button
         onClick={handleCheckout}
         disabled={isDisabled}
-        className="w-full sm:w-auto px-8 py-4 rounded-xl text-lg font-semibold transition-all duration-200 flex items-center justify-center gap-3 bg-teal-500 hover:bg-teal-400 disabled:bg-teal-500/50 disabled:cursor-not-allowed text-white hover:shadow-lg hover:shadow-teal-500/25"
+        className={`${compact ? "w-full px-3 py-2 text-sm" : "w-full sm:w-auto px-8 py-4 text-lg"} rounded-xl font-semibold transition-all duration-200 flex items-center justify-center gap-3 bg-teal-500 hover:bg-teal-400 disabled:bg-teal-500/50 disabled:cursor-not-allowed text-white hover:shadow-lg hover:shadow-teal-500/25`}
       >
         {loading ? (
           <>

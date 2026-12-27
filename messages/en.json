@@ -367,6 +367,9 @@
       "productNamePlaceholder": "e.g., My Awesome Ebook",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Describe your product and what buyers will get...",
+      "descriptionMarkdownHint": "You can use headings, lists and bold. The preview below is what the buyer will see.",
+      "descriptionPreviewHeading": "Description preview",
+      "descriptionPreviewEmpty": "Write a description to see how buyers will read it.",
       "priceLabel": "Price",
       "categoryLabel": "Category",
       "categorySelectOption": "Select a category (optional)",
@@ -544,7 +547,7 @@
   },
   "meta": {
     "title": "Saiflow — The Arabic-Language Digital Products Marketplace",
-    "description": "An Arabic-first marketplace for digital products in Arabic and English. SaiFlow commission: 7%. Start free. Planned terms, finalized before launch."
+    "description": "SaiFlow is an Arabic-first marketplace for digital products in Arabic and English. Browse available books, templates and tools, buy them and download right away."
   },
   "trustBadges": {
     "secureTitle": "Secure checkout",
@@ -910,7 +913,13 @@
       "productsHeading": "Products",
       "productsCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
       "showingProductsCount": "{count, plural, one {Showing # product} other {Showing # products}}",
-      "emptyState": "No products yet. Check back soon for new releases."
+      "emptyState": "No products yet. Check back soon for new releases.",
+      "searchLabel": "Search products in this store",
+      "searchPlaceholder": "Search by product name or description",
+      "searchButton": "Search",
+      "sortLabel": "Sort",
+      "clearFilters": "Clear search",
+      "emptyFiltered": "No products match this search"
     },
     "browse": {
       "title": "Discover digital products",
@@ -956,7 +965,8 @@
       "notAvailable": "Not Available",
       "notAvailableForPurchase": "This product is not available for purchase yet",
       "notAvailableForSale": "This product is not available for sale yet",
-      "checkoutErrorRetry": "Something went wrong. Please try again."
+      "checkoutErrorRetry": "Something went wrong. Please try again.",
+      "relatedHeading": "More from this store"
     }
   },
   "outsideSeller": {

@@ -30,6 +30,7 @@ import { useScanStatusPolling } from "@/lib/use-scan-status-polling";
 import { DashboardSkeleton } from "@/components/ui/DashboardSkeleton";
 import { HostedAccessFields } from "@/components/HostedAccessFields";
 import { OutsideSellerNotice } from "@/components/OutsideSellerNotice";
+import { ProductDescriptionPreview } from "@/components/ProductDescriptionPreview";
 
 interface Product {
   id: string;
@@ -485,6 +486,12 @@ export default function EditProductPage() {
                   rows={4}
                   placeholder={t("dashboard.product.descriptionPlaceholder")}
                   className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-800 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-colors resize-none"
+                />
+                <ProductDescriptionPreview
+                  text={description}
+                  heading={t("dashboard.product.descriptionPreviewHeading")}
+                  empty={t("dashboard.product.descriptionPreviewEmpty")}
+                  hint={t("dashboard.product.descriptionMarkdownHint")}
                 />
               </div>
 

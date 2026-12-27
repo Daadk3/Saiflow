@@ -22,6 +22,10 @@ import { ProductPrice } from "@/components/storefront/ProductPrice";
 import { ProductLandingSections } from "@/components/storefront/ProductLandingSections";
 import { hasLandingContent, publicOffer, readLanding, type ProductLanding } from "@/lib/product-landing";
 import { redirectLegacyShopPath } from "@/lib/shop-slug-redirect";
+import { ProductDescription } from "@/components/ProductDescription";
+import { RelatedProducts } from "@/components/storefront/RelatedProducts";
+import { productMetaDescription } from "@/lib/product-markdown";
+import { buildProductJsonLd, serializeJsonLd } from "@/lib/product-jsonld";
 
 const BASE_URL = "https://www.saiflow.io";
 
@@ -132,9 +136,10 @@ export async function generateMetadata({
 
   const url = `${BASE_URL}/shop/${slug}/product/${productSlug}`;
   const title = `${product.name} — ${product.shop.name}`;
-  const description =
-    product.description?.slice(0, 160) ||
-    `${product.name} — ${product.shop.name} on Saiflow`;
+  const description = productMetaDescription(
+    product.description,
+    `${product.name} — ${product.shop.name} on Saiflow`,
+  );
   const image = product.thumbnailUrl || `${BASE_URL}/og-image.png`;
 
   return {
@@ -174,9 +179,27 @@ export default async function ProductPage({
   const locale = await getLocale();
   const t = await getTranslations();
   const preLaunchMode = env.PRE_LAUNCH_MODE;
-  const [session, reviews] = await Promise.all([
+  const [session, reviews, related] = await Promise.all([
     getServerSession(authOptions),
     loadPublicReviews(product.id),
+    prisma.product.findMany({
+      where: {
+        ...SELLABLE_PRODUCT_WHERE,
+        shop: { ...SELLABLE_SHOP_WHERE, slug: product.shop.slug },
+        id: { not: product.id },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        price: true,
+        currency: true,
+        thumbnailUrl: true,
+        images: true,
+      },
+    }),
   ]);
   const canReport = await isShopOwner(session?.user?.email, product.shop.id);
   const offer = publicOffer(product.price, product.compareAtPrice);
@@ -195,9 +218,31 @@ export default async function ProductPage({
       {t("storefront.productDetail.notAvailableForSale")}
     </p>
   );
+  const purchaseBar = salesOpen ? (
+    <BuyButton checkoutHref={checkoutHref} sellable preLaunchMode={preLaunchMode} compact />
+  ) : (
+    purchase
+  );
+
+  const jsonLd = serializeJsonLd(
+    buildProductJsonLd({
+      name: product.name,
+      description: product.description,
+      price: product.price,
+      currency: product.currency,
+      image: product.thumbnailUrl || product.images[0] || null,
+      shopName: product.shop.name,
+      shopSlug: product.shop.slug,
+      productSlug: product.slug,
+      salesOpen,
+      reviewCount: reviews.count,
+      reviewAverage: reviews.average,
+    }),
+  );
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-[#0a0a0a] pb-48 lg:pb-0">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       {/* Header */}
       <header className="border-b border-gray-800 bg-[#0a0a0a]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
@@ -293,14 +338,12 @@ export default async function ProductPage({
               </div>
             </div>
 
-            {/* Description */}
-            <div className="prose prose-invert mt-8 max-w-none text-gray-300 leading-relaxed">
-              {/* Written by the seller, often Arabic and English mixed: each
-                  line takes the direction of its own first letter, so
-                  punctuation stays where it was typed. */}
-              <p dir="auto" className="whitespace-pre-wrap text-start [unicode-bidi:plaintext]">
-                {product.description || t("storefront.productDetail.descriptionEmptyState")}
-              </p>
+            {/* Description: seller markdown rendered as sanitized HTML. */}
+            <div className="mt-8 max-w-none">
+              <ProductDescription
+                text={product.description}
+                empty={t("storefront.productDetail.descriptionEmptyState")}
+              />
             </div>
 
             {/* What's included */}
@@ -413,6 +456,14 @@ export default async function ProductPage({
           </aside>
         </div>
 
+        <RelatedProducts
+          shopSlug={product.shop.slug}
+          products={related.map((item) => ({ ...item, price: Number(item.price) }))}
+          locale={locale}
+          heading={t("storefront.productDetail.relatedHeading")}
+          viewLabel={t("products.viewProduct")}
+        />
+
         {showLanding && (
           <ProductLandingSections
             landing={product.landing}
@@ -435,7 +486,7 @@ export default async function ProductPage({
       </main>
 
       {/* Mobile sticky bar */}
-      <div className="fixed bottom-0 start-0 end-0 bg-[#111111] border-t border-gray-800 p-4 lg:hidden flex items-center justify-between z-50">
+      <div className="fixed bottom-0 start-0 end-0 z-40 bg-[#111111] border-t border-gray-800 p-4 lg:hidden flex items-center justify-between" data-product-buy-bar="">
         <div>
           <p className="text-xs text-gray-400">{t("storefront.productDetail.getThisProduct")}</p>
           <ProductPrice
@@ -447,7 +498,7 @@ export default async function ProductPage({
             size="bar"
           />
         </div>
-        <div className="flex-1 ps-4">{purchase}</div>
+        <div className="flex-1 ps-4">{purchaseBar}</div>
       </div>
     </div>
   );

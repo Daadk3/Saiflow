@@ -31,6 +31,11 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: "ar_SA",
       type: "website",
     },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: text,
+    },
   };
 }
 
