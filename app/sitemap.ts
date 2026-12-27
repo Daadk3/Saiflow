@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { SELLABLE_PRODUCT_WHERE } from "@/lib/sellable";
+import { shopSitemapEntries } from "@/lib/sitemap-shops";
 
 const BASE = "https://www.saiflow.io";
 
@@ -67,14 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         },
       },
     });
-    const shopPages: MetadataRoute.Sitemap = shops.flatMap((shop) => [
-      { url: `${BASE}/shop/${shop.slug}`, changeFrequency: "weekly" as const, priority: 0.8 },
-      ...shop.products.map((p) => ({
-        url: `${BASE}/shop/${shop.slug}/product/${p.slug}`,
-        changeFrequency: "weekly" as const,
-        priority: 0.8,
-      })),
-    ]);
+    const shopPages: MetadataRoute.Sitemap = shopSitemapEntries(BASE, shops);
     return [...staticPages, ...shopPages];
   } catch {
     return staticPages;

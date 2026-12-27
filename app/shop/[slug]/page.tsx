@@ -9,6 +9,7 @@ import ShareButton from "@/components/ShareButton";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatPrice } from "@/lib/formatPrice";
 import { redirectLegacyShopPath } from "@/lib/shop-slug-redirect";
+import { internalTestStoreRobots } from "@/lib/internal-test-store";
 
 const BASE_URL = "https://www.saiflow.io";
 
@@ -74,10 +75,13 @@ export async function generateMetadata({
     shop.description?.slice(0, 160) || `${shop.name} — digital products on Saiflow`;
   const image = shop.coverImage || shop.logo || `${BASE_URL}/og-image.png`;
 
+  const robots = internalTestStoreRobots(slug);
+
   return {
     title,
     description,
     alternates: { canonical: url },
+    ...(robots ? { robots } : {}),
     openGraph: {
       title,
       description,
