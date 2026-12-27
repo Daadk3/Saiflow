@@ -20,6 +20,7 @@ import { PRODUCT_COVER } from "@/lib/product-cover";
 import { formatPrice } from "@/lib/formatPrice";
 import { formatDate } from "@/lib/formatDate";
 import { ProductLandingSections } from "@/components/storefront/ProductLandingSections";
+import { ProductDescription } from "@/components/ProductDescription";
 
 /**
  * The moderator's view of a product.
@@ -171,11 +172,11 @@ export default async function AdminProductPreviewPage({
               <h3 className="mb-2 text-sm font-semibold text-gray-300">
                 {t("preview.description")}
               </h3>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-400">
-                <bdi>
-                  {product.description || t("preview.descriptionEmpty")}
-                </bdi>
-              </p>
+              <ProductDescription
+                text={product.description}
+                empty={t("preview.descriptionEmpty")}
+                variant="preview"
+              />
             </div>
 
             {product.landing && (

@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { SELLABLE_PRODUCT_WHERE } from "@/lib/sellable";
+import { SITE_URL } from "@/lib/site-url";
 import {
   BuyerFlow,
   CategoriesGrid,
@@ -18,6 +21,14 @@ import type { FeaturedProduct } from "@/components/home";
 export const dynamic = "force-dynamic";
 
 const FEATURED_LIMIT = 8;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const canonical = locale.startsWith("en") ? `${SITE_URL}/en` : `${SITE_URL}/`;
+  return {
+    alternates: { canonical },
+  };
+}
 
 /**
  * The newest products a visitor could actually buy. The visibility rule is

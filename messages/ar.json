@@ -367,6 +367,9 @@
       "productNamePlaceholder": "مثال: قالب التخطيط الرائع",
       "descriptionLabel": "الوصف",
       "descriptionPlaceholder": "صف منتجك وما سيحصل عليه المشترون...",
+      "descriptionMarkdownHint": "يمكنك استخدام عناوين وقوائم وخط عريض. المعاينة أدناه هي ما سيراه المشتري.",
+      "descriptionPreviewHeading": "معاينة الوصف",
+      "descriptionPreviewEmpty": "اكتب وصفا ليظهر هنا كما سيراه المشتري.",
       "priceLabel": "السعر",
       "categoryLabel": "الفئة",
       "categorySelectOption": "اختر فئة (اختياري)",
@@ -544,7 +547,7 @@
   },
   "meta": {
     "title": "Saiflow — سوق المنتجات الرقمية باللغة العربية",
-    "description": "منصة عربية أولًا للمنتجات الرقمية باللغتين العربية والإنجليزية. عمولة SaiFlow: 7%. ابدأ مجاناً. شروط مبدئية تُعتمد قبل الإطلاق."
+    "description": "ساي فلو سوق عربي للمنتجات الرقمية باللغتين العربية والإنجليزية. تصفح الكتب والقوالب والأدوات المتاحة واشترها وحملها مباشرة."
   },
   "trustBadges": {
     "secureTitle": "دفع آمن",
@@ -910,7 +913,13 @@
       "productsHeading": "المنتجات",
       "productsCount": "{count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجاً} other {# منتج}}",
       "showingProductsCount": "{count, plural, one {عرض منتج واحد} two {عرض منتجين} few {عرض # منتجات} many {عرض # منتجاً} other {عرض # منتج}}",
-      "emptyState": "لا توجد منتجات بعد. عد قريباً للاطلاع على أحدث الإصدارات."
+      "emptyState": "لا توجد منتجات بعد. عد قريباً للاطلاع على أحدث الإصدارات.",
+      "searchLabel": "ابحث في منتجات هذا المتجر",
+      "searchPlaceholder": "ابحث باسم المنتج أو وصفه",
+      "searchButton": "بحث",
+      "sortLabel": "ترتيب",
+      "clearFilters": "امسح البحث",
+      "emptyFiltered": "لا توجد منتجات مطابقة لهذا البحث"
     },
     "browse": {
       "title": "اكتشف منتجات رقمية",
@@ -956,7 +965,8 @@
       "notAvailable": "غير متاح",
       "notAvailableForPurchase": "هذا المنتج غير متاح للشراء بعد",
       "notAvailableForSale": "هذا المنتج غير متاح للبيع بعد",
-      "checkoutErrorRetry": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+      "checkoutErrorRetry": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+      "relatedHeading": "منتجات أخرى من هذا المتجر"
     }
   },
   "outsideSeller": {

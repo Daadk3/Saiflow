@@ -9,6 +9,18 @@ import ShareButton from "@/components/ShareButton";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatPrice } from "@/lib/formatPrice";
 import { redirectLegacyShopPath } from "@/lib/shop-slug-redirect";
+import { ProductDescription } from "@/components/ProductDescription";
+import { productMetaDescription } from "@/lib/product-markdown";
+import {
+  MAX_QUERY_LENGTH,
+  SORT_OPTIONS,
+  matchesShopQuery,
+  parseShopFilters,
+  shopHref,
+  sortShopProducts,
+  type SearchParamValue,
+  type SortOption,
+} from "@/lib/shop-search-params";
 
 const BASE_URL = "https://www.saiflow.io";
 
@@ -21,6 +33,7 @@ interface Product {
   currency: string;
   images: string[];
   thumbnailUrl: string | null;
+  createdAt: Date;
 }
 
 interface Shop {
@@ -70,8 +83,10 @@ export async function generateMetadata({
 
   const url = `${BASE_URL}/shop/${slug}`;
   const title = `${shop.name} | Saiflow`;
-  const description =
-    shop.description?.slice(0, 160) || `${shop.name} — digital products on Saiflow`;
+  const description = productMetaDescription(
+    shop.description,
+    `${shop.name} — digital products on Saiflow`,
+  );
   const image = shop.coverImage || shop.logo || `${BASE_URL}/og-image.png`;
 
   return {
@@ -97,8 +112,10 @@ export async function generateMetadata({
 
 export default async function PublicShopPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, SearchParamValue>>;
 }) {
   const { slug } = await params;
   await redirectLegacyShopPath(`/shop/${slug}`);
@@ -110,6 +127,17 @@ export default async function PublicShopPage({
 
   const locale = await getLocale();
   const t = await getTranslations();
+  const filters = parseShopFilters(await searchParams);
+  const visible = sortShopProducts(
+    shop.products.filter((product) => matchesShopQuery(product, filters.q)),
+    filters.sort,
+  );
+  const filtersActive = Boolean(filters.q || filters.sort !== "newest");
+  const sortLabels: Record<SortOption, string> = {
+    newest: t("products.newest"),
+    "price-asc": t("products.priceLow"),
+    "price-desc": t("products.priceHigh"),
+  };
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
@@ -177,14 +205,65 @@ export default async function PublicShopPage({
             <h2 className="text-2xl font-bold text-white">{t('storefront.shopView.productsHeading')}</h2>
             {shop.products.length > 0 && (
               <span className="text-sm text-gray-500">
-                {t('storefront.shopView.showingProductsCount', { count: shop.products.length })}
+                {t('storefront.shopView.showingProductsCount', { count: visible.length })}
               </span>
             )}
           </div>
 
-          {shop.products.length > 0 ? (
+          {shop.products.length > 0 && (
+            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <form method="get" action={`/shop/${shop.slug}`} role="search" className="w-full max-w-xl">
+                {filters.sort !== "newest" && <input type="hidden" name="sort" value={filters.sort} />}
+                <label htmlFor="shop-search" className="sr-only">
+                  {t("storefront.shopView.searchLabel")}
+                </label>
+                <div className="flex items-center gap-2 rounded-full border border-gray-700 bg-[#111111] p-1.5 ps-4 transition-colors focus-within:border-teal-500 focus-within:ring-1 focus-within:ring-teal-500">
+                  <input
+                    id="shop-search"
+                    type="search"
+                    name="q"
+                    defaultValue={filters.q ?? ""}
+                    maxLength={MAX_QUERY_LENGTH}
+                    placeholder={t("storefront.shopView.searchPlaceholder")}
+                    className="min-w-0 flex-1 bg-transparent py-2 text-base text-white placeholder:text-gray-500 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="shrink-0 rounded-full bg-[#00FFB3] px-4 py-2 text-sm font-semibold text-[#0A1128] transition hover:bg-[#00E6A0]"
+                  >
+                    {t("storefront.shopView.searchButton")}
+                  </button>
+                </div>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-gray-400">{t("storefront.shopView.sortLabel")}</span>
+                {SORT_OPTIONS.map((option) => (
+                  <Link
+                    key={option}
+                    href={shopHref(shop.slug, filters, { sort: option })}
+                    aria-current={filters.sort === option ? "true" : undefined}
+                    className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                      filters.sort === option
+                        ? "border-teal-400/60 bg-teal-500/15 text-teal-200"
+                        : "border-gray-800 bg-[#111111] text-gray-300 hover:border-gray-600 hover:text-white"
+                    }`}
+                  >
+                    {sortLabels[option]}
+                  </Link>
+                ))}
+                {filtersActive && (
+                  <Link href={`/shop/${shop.slug}`} className="px-1 text-sm font-medium text-teal-400 hover:text-teal-300">
+                    {t("storefront.shopView.clearFilters")}
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+
+          {visible.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {shop.products.map((product) => (
+              {visible.map((product) => (
                 <Link
                   key={product.id}
                   href={`/shop/${shop.slug}/product/${product.slug}`}
@@ -210,9 +289,9 @@ export default async function PublicShopPage({
                     </h3>
 
                     {product.description && (
-                      <p dir="auto" className="mt-2 text-gray-400 text-sm line-clamp-2 leading-relaxed text-start [unicode-bidi:plaintext]">
-                        {product.description}
-                      </p>
+                      <div className="mt-2">
+                        <ProductDescription text={product.description} variant="card" />
+                      </div>
                     )}
 
                     <div className="mt-4 flex items-center justify-between">
@@ -248,7 +327,9 @@ export default async function PublicShopPage({
                   />
                 </svg>
               </div>
-              <p className="text-gray-400 mt-4">{t('storefront.shopView.emptyState')}</p>
+              <p className="text-gray-400 mt-4">
+                {filters.q ? t("storefront.shopView.emptyFiltered") : t("storefront.shopView.emptyState")}
+              </p>
             </div>
           )}
         </div>

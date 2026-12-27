@@ -41,8 +41,9 @@ describe("the old promise is gone", () => {
         assert.ok(!text.includes(claim), `${file.replace(ROOT, "")} still says ${claim}`);
       }
     }
-    assert.ok(en.meta.description.includes("SaiFlow commission: 7%."));
-    assert.ok(ar.meta.description.includes("عمولة SaiFlow: 7%."));
+    assert.ok(!en.meta.description.includes("7%"));
+    assert.ok(!ar.meta.description.includes("7%"));
+    assert.ok(!/before launch|قبل الإطلاق/.test(en.meta.description + ar.meta.description));
   });
 });
 
