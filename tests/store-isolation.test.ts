@@ -202,6 +202,18 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
     shared: "lib/payments/paypal/gate.ts",
     mustContain: ["payPalAccessGate()", "settlePayPalOrder(", "rateLimiters.checkout("],
   },
+  "POST /api/checkout/stream": {
+    policy: "public",
+    reason: "guest Stream checkout: the same gates as /api/checkout (PRE_LAUNCH_MODE, founder access, LIVE_PAYMENTS_MODE), and only while Stream is the card provider",
+    shared: "lib/payments/stream/gate.ts",
+    mustContain: ["streamAccessGate()", "rateLimiters.checkout("],
+  },
+  "GET /api/stream/return/[ref]": {
+    policy: "public",
+    reason: "the buyer's return from Stream: unguessable bearer reference; an Order only after Stream's own invoice is verified; always redirects to the status page",
+    mustContain: ["isMerchantReference(", "settleStreamAttempt(", "rateLimiters."],
+    mustNotContain: ["prisma.order", "prisma.shop", "prisma.payout"],
+  },
   "GET /api/download/[productId]": {
     policy: "public",
     reason: "buyer download: bearer reference, signed receipt token, or signed-in buyer's own order",
@@ -230,6 +242,7 @@ const ROUTE_POLICY: Record<string, RouteDecision> = {
   // Provider callbacks, authenticated by signature.
   "POST /api/webhooks/geidea": { policy: "webhook", mustContain: ["verifyCallbackSignature("] },
   "POST /api/webhooks/paypal": { policy: "webhook", mustContain: ["verifyWebhookSignature("] },
+  "POST /api/webhooks/stream": { policy: "webhook", mustContain: ["signatureOk(", "settleStreamAttempt("] },
   "POST /api/webhooks/stripe": { policy: "webhook", mustContain: ["constructEvent(", "stripe-signature"] },
 
   // Cron/operator worker, authenticated by a secret header.

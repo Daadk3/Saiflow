@@ -39,6 +39,7 @@ import { normalizeBuyerName } from "@/lib/checkout/buyer-name";
 import { unsellableReason } from "@/lib/sellable";
 import { accountAllowed, productionAccountHere, withinFounderCap } from "@/lib/payments/live-mode";
 import { currentCheckoutAccess } from "@/lib/payments/request-access";
+import { cardProvider } from "@/lib/payments/provider";
 import { hasCode } from "@/lib/discounts/code";
 import { INVALID_DISCOUNT, attemptDiscountFields, resolveDiscount, type AppliedDiscount } from "@/lib/discounts/resolve";
 
@@ -400,6 +401,17 @@ export async function POST(req: Request) {
         error: "pre_launch",
         message: "Saiflow is in pre-launch. Payments are not yet available.",
       },
+      { status: 503 }
+    );
+  }
+
+  // ONE CARD PROVIDER AT A TIME (lib/payments/provider). While Stream is the
+  // active one, this Geidea route is kept but unused: it starts nothing, and
+  // the checkout page calls app/api/checkout/stream instead. A Geidea
+  // payment already on its way is still honoured by the callback route.
+  if (cardProvider() !== "geidea") {
+    return NextResponse.json(
+      { error: "payment_unavailable", message: "Payments are not yet available." },
       { status: 503 }
     );
   }

@@ -621,6 +621,10 @@ enum PaymentProvider {
   /// PayPal Orders v2. Charged in USD (PayPal has no SAR), converted from
   /// the SAR price at one fixed rate; see PaymentSession.chargeAmount.
   PAYPAL
+  /// Stream (streampay.sa) hosted payment links, charged in SAR. On a
+  /// PaymentSession, providerSessionId is Stream's payment link id and
+  /// providerOrderId is the paid invoice's id (lib/payments/stream).
+  STREAM
 }
 
 /// Which account of the provider took, or would take, the money. A column
