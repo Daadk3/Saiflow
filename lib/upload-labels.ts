@@ -3,6 +3,7 @@ import {
   PRODUCT_THUMBNAIL_CONFIG,
   SHOP_COVER_CONFIG,
   SHOP_LOGO_CONFIG,
+  PAYMENT_DOCUMENT_CONFIG,
 } from "@/lib/upload-config";
 
 /**
@@ -17,13 +18,14 @@ import {
  * every other label is a file extension, the same in every language.
  */
 
-export type UploadEndpoint = "productFile" | "productThumbnail" | "shopLogo" | "shopCover";
+export type UploadEndpoint = "productFile" | "productThumbnail" | "shopLogo" | "shopCover" | "paymentDocument";
 
 const CONFIGS: Record<UploadEndpoint, Record<string, { maxFileSize: string }>> = {
   productFile: PRODUCT_FILE_CONFIG,
   productThumbnail: PRODUCT_THUMBNAIL_CONFIG,
   shopLogo: SHOP_LOGO_CONFIG,
   shopCover: SHOP_COVER_CONFIG,
+  paymentDocument: PAYMENT_DOCUMENT_CONFIG,
 };
 
 const LABELS: Record<string, string> = {

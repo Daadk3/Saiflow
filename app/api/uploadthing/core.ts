@@ -10,6 +10,7 @@ import {
   PRODUCT_THUMBNAIL_CONFIG,
   SHOP_LOGO_CONFIG,
   SHOP_COVER_CONFIG,
+  PAYMENT_DOCUMENT_CONFIG,
 } from "@/lib/upload-config";
 
 const f = createUploadthing();
@@ -108,6 +109,36 @@ export const recordProvenance =
     return { url: file.ufsUrl };
   };
 
+/**
+ * Payment gateway documents: the shop's OWNER only, not any member.
+ *
+ * Same indistinguishable refusal as `requireShopMember`. A MEMBER of the shop
+ * is refused too, because the documents are the owner's (ID, bank and
+ * registration papers), and the save route accepts only keys this owner
+ * uploaded for this shop.
+ */
+const requireShopOwner = async ({ input }: { input: { shopId: string } }) => {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) {
+    throw new UploadThingError("Unauthorized");
+  }
+
+  const membership = await prisma.shopUser.findFirst({
+    where: {
+      shopId: input.shopId,
+      role: "OWNER",
+      user: { email: { equals: session.user.email, mode: "insensitive" } },
+    },
+    select: { userId: true },
+  });
+
+  if (!membership) {
+    throw new UploadThingError("Unauthorized");
+  }
+
+  return { userId: membership.userId, shopId: input.shopId };
+};
+
 // FileRouter for your app, can contain multiple FileRoutes
 export const ourFileRouter = {
   // The seller's deliverable. PRIVATE — see lib/upload-config.ts. Completing
@@ -135,6 +166,18 @@ export const ourFileRouter = {
     .input(shopScopedUpload)
     .middleware(requireShopMember)
     .onUploadComplete(recordProvenance("SHOP_COVER")),
+
+  // A store owner's payment gateway document. PRIVATE, owner-only, scanned
+  // once the owner saves it to the form. The client gets the key back, never
+  // a URL: opening it later goes through an owner or admin check and a
+  // one-minute signed link.
+  paymentDocument: f(PAYMENT_DOCUMENT_CONFIG)
+    .input(shopScopedUpload)
+    .middleware(requireShopOwner)
+    .onUploadComplete(async (args) => {
+      await recordProvenance("PAYMENT_DOCUMENT")(args);
+      return { key: args.file.key };
+    }),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;
