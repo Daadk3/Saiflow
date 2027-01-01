@@ -88,6 +88,26 @@ export const env = createEnv({
     // value that is not a positive number with at most four decimals makes
     // PayPal unconfigured rather than failing a build.
     PAYPAL_SAR_PER_USD: z.string().optional(),
+
+    // ── Stream (streampay.sa) hosted payment links ────────────────────
+    // Server-side only; none of these may gain a NEXT_PUBLIC_ prefix. All
+    // optional and all read leniently (lib/payments/stream/config,
+    // lib/payments/provider): a missing or unrecognised value means "not
+    // configured" or "not Stream", and never fails a build.
+    //
+    // Which provider takes card payments. Exactly "stream" makes Stream the
+    // card provider (when it is configured, and never with a test key on the
+    // production deployment). Anything else, or unset, keeps Geidea.
+    PAYMENT_PROVIDER: z.string().optional(),
+    // The API key pair from Stream's dashboard (Settings, API keys).
+    STREAM_API_KEY: z.string().optional(),
+    STREAM_API_SECRET: z.string().optional(),
+    // "test" or "production": which kind of key the pair above is. Stream
+    // has one address for both, so this is checked against Stream's own
+    // answer before any payment link is made.
+    STREAM_ENV: z.string().optional(),
+    // The secret_key of the webhook pointed at /api/webhooks/stream.
+    STREAM_WEBHOOK_SECRET: z.string().optional(),
   },
 
   /**
@@ -138,6 +158,11 @@ export const env = createEnv({
     PAYPAL_WEBHOOK_ID: process.env.PAYPAL_WEBHOOK_ID,
     PAYPAL_ENV: process.env.PAYPAL_ENV,
     PAYPAL_SAR_PER_USD: process.env.PAYPAL_SAR_PER_USD,
+    PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER,
+    STREAM_API_KEY: process.env.STREAM_API_KEY,
+    STREAM_API_SECRET: process.env.STREAM_API_SECRET,
+    STREAM_ENV: process.env.STREAM_ENV,
+    STREAM_WEBHOOK_SECRET: process.env.STREAM_WEBHOOK_SECRET,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,

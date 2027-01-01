@@ -221,8 +221,8 @@ describe("PaymentSession: a payment attempt with everything a callback must be c
 /* ------------------------------------------------------------------ */
 
 describe("the payment enums are small and closed", () => {
-  test("PaymentProvider names the dormant rail, Geidea, and PayPal", () => {
-    assert.deepEqual(enumMembers("PaymentProvider"), ["STRIPE", "GEIDEA", "PAYPAL"]);
+  test("PaymentProvider names the dormant rail, Geidea, PayPal, and Stream", () => {
+    assert.deepEqual(enumMembers("PaymentProvider"), ["STRIPE", "GEIDEA", "PAYPAL", "STREAM"]);
   });
 
   test("PaymentEnvironment distinguishes test money from real money", () => {
@@ -532,9 +532,10 @@ describe("the migration is additive and matches the schema", () => {
   });
 
   test("the enums in SQL are the enums in the schema, member for member", () => {
-    // Members a later migration adds with ALTER TYPE … ADD VALUE (PayPal) are
-    // not in this migration's CREATE TYPE; the drift test checks they exist.
-    const addedLater: Record<string, string[]> = { PaymentProvider: ["PAYPAL"] };
+    // Members a later migration adds with ALTER TYPE … ADD VALUE (PayPal,
+    // Stream) are not in this migration's CREATE TYPE; the drift test checks
+    // they exist.
+    const addedLater: Record<string, string[]> = { PaymentProvider: ["PAYPAL", "STREAM"] };
     for (const name of ["PaymentProvider", "PaymentEnvironment", "PaymentSessionStatus"]) {
       const members = enumMembers(name).filter((m) => !(addedLater[name] ?? []).includes(m));
       const expected = `CREATE TYPE "${name}" AS ENUM (${members.map((m) => `'${m}'`).join(", ")})`;

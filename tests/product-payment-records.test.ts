@@ -333,6 +333,7 @@ describe("the migration only adds, and replaces the two delete rules", () => {
       "20261125120000_agent_waitlist",
       "20261215120000_discount_codes",
       "20261219120000_hosted_agents",
+      "20270101120000_stream_provider",
     ]);
   });
 });

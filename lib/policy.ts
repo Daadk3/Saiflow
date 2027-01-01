@@ -5,7 +5,7 @@
  * those documents change in a way that needs a new acceptance. Existing rows
  * stay null until the person accepts a version; login does not require one.
  */
-export const POLICY_VERSION = "2026-12-02";
+export const POLICY_VERSION = "2027-01-01";
 
 /** English "Last updated" line, derived from POLICY_VERSION so the two cannot drift. */
 export function policyUpdatedOn(): string {

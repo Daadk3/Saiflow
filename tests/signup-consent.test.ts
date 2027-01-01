@@ -46,8 +46,8 @@ function post(body: unknown): Request {
 
 describe("policy version", () => {
   test("the version is the date these documents changed, and the page date comes from it", () => {
-    assert.equal(policy.POLICY_VERSION, "2026-12-02");
-    assert.equal(policy.policyUpdatedOn(), "December 2, 2026");
+    assert.equal(policy.POLICY_VERSION, "2027-01-01");
+    assert.equal(policy.policyUpdatedOn(), "January 1, 2027");
     for (const file of ["app/privacy/page.tsx", "app/terms/page.tsx"]) {
       const src = read(file);
       assert.match(src, /policyUpdatedOn\(\)/, file);
@@ -69,6 +69,7 @@ describe("privacy and terms copy", () => {
       "UploadThing (United States)",
       "Cloudmersive",
       "Geidea (Saudi Arabia)",
+      "Stream Company for Payments, Riyadh, Saudi Arabia, streampay.sa",
       "under its own privacy policy",
       "PayPal",
       "OpenAI or Anthropic, both in the United States",

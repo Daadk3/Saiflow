@@ -7,7 +7,7 @@
 ### Refund request
 Policy: `/refunds` — final after download unless defective/inaccessible/misdescribed, or law requires.
 1. Verify the order (email ↔ `Order` row).
-2. Qualifies (broken file, can't access, materially misdescribed)? → refund via the payment provider dashboard, confirm to buyer, note whether the seller's product needs a REJECT until fixed.
+2. Qualifies (broken file, can't access, materially misdescribed)? → refund via the payment provider dashboard (for Stream, follow the checklist in [`docs/STREAM_PAYMENTS.md`](../STREAM_PAYMENTS.md)), confirm to buyer, note whether the seller's product needs a REJECT until fixed.
 3. Doesn't qualify ("changed my mind" post-download)? → decline kindly, cite policy, offer help using the product instead.
 4. When in doubt in the early days: **refund.** A riyal is cheaper than a dispute, a chargeback, or a bad review. Log a note if a product accumulates refunds — that's a moderation signal.
 

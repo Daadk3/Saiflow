@@ -41,7 +41,10 @@ const page = strip(read("app/checkout/[slug]/[productSlug]/page.tsx"));
 test("the page decides from the deployment's own Geidea configuration", () => {
   // The banner shows whenever the card form is offered (to the public with
   // pre-launch off, or to a founder test) and Geidea is not live.
-  assert.match(page, /const live = isLiveCheckout\(isGeideaConfigured\(\), geideaMode\(\)\);/);
+  assert.match(page, /const geideaLive = isLiveCheckout\(isGeideaConfigured\(\), geideaMode\(\)\);/);
+  // When Stream is the card provider (lib/payments/provider) the same banner
+  // follows Stream's configured mode instead; otherwise Geidea's, as before.
+  assert.match(page, /const live = provider === "stream" \? stream !== null && stream\.env === "production" : geideaLive;/);
   assert.match(page, /const testMode = formOffered && !live;/);
 });
 

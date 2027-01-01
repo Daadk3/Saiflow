@@ -6,10 +6,13 @@ import { formatPrice } from "@/lib/formatPrice";
 import { MAX_CODE_INPUT_LENGTH, normalizeCode } from "@/lib/discounts/code";
 import { DropInCheckout } from "./DropInCheckout";
 import { PayPalCheckout } from "./PayPalCheckout";
+import { StreamCheckout } from "./StreamCheckout";
 
 /**
  * The paying half of the checkout page: an optional discount code, then the
- * card form, then the second payment method when it is offered.
+ * card payment (the embedded card form, or the button to Stream's payment
+ * page when Stream is the card provider), then the second payment method
+ * when it is offered.
  *
  * NOTHING HERE DECIDES MONEY. "Apply" asks the server what the code would
  * make the price and shows the answer. When the buyer pays, only the code's
@@ -95,6 +98,7 @@ async function checkCode(productId: string, code: string): Promise<CheckResult> 
 export function CheckoutPayment({
   productId,
   productHref,
+  streamCheckout = false,
   scriptUrl,
   currency,
   priceSar,
@@ -102,6 +106,8 @@ export function CheckoutPayment({
 }: {
   productId: string;
   productHref: string;
+  /** True when Stream takes cards on this deployment (lib/payments/provider), decided by the server. */
+  streamCheckout?: boolean;
   scriptUrl: string | null;
   currency: string;
   /** The product's SAR price as a two-decimal string, or null when no code can apply. */
@@ -256,13 +262,22 @@ export function CheckoutPayment({
         </div>
       )}
 
-      <DropInCheckout
-        productId={productId}
-        productHref={productHref}
-        scriptUrl={scriptUrl}
-        discountCode={discountCode}
-        onStarted={() => setLocked(true)}
-      />
+      {streamCheckout ? (
+        <StreamCheckout
+          productId={productId}
+          productHref={productHref}
+          discountCode={discountCode}
+          onStarted={() => setLocked(true)}
+        />
+      ) : (
+        <DropInCheckout
+          productId={productId}
+          productHref={productHref}
+          scriptUrl={scriptUrl}
+          discountCode={discountCode}
+          onStarted={() => setLocked(true)}
+        />
+      )}
       {paypal !== null && (applied === null || applied.amountUsd !== null) && (
         <PayPalCheckout
           productId={productId}
@@ -272,6 +287,7 @@ export function CheckoutPayment({
           sarPerUsd={paypal.sarPerUsd}
           sandbox={paypal.sandbox}
           discountCode={discountCode}
+          international={streamCheckout}
         />
       )}
     </>

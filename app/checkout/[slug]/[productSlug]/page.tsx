@@ -17,6 +17,8 @@ import { env } from "@/lib/env";
 import { payPalAccount, payPalConfig } from "@/lib/payments/paypal/config";
 import { sarToUsd } from "@/lib/payments/paypal/convert";
 import { currentCheckoutAccess } from "@/lib/payments/request-access";
+import { cardProvider } from "@/lib/payments/provider";
+import { streamConfig } from "@/lib/payments/stream/config";
 import { canonicalAmount } from "@/lib/payments/geidea/callback";
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary";
 import { CheckoutPayment } from "@/components/checkout/CheckoutPayment";
@@ -24,8 +26,10 @@ import { PaymentAssurance } from "@/components/checkout/PaymentAssurance";
 import { redirectLegacyShopPath } from "@/lib/shop-slug-redirect";
 
 /**
- * SaiFlow's checkout page: the product, its price, and Geidea's secure card
- * form embedded beneath them.
+ * SaiFlow's checkout page: the product, its price, and the card payment
+ * beneath them. With Geidea that is its secure card form, embedded. With
+ * Stream (lib/payments/provider) it is one button to Stream's own payment
+ * page.
  *
  * READ-ONLY. Rendering this page writes nothing and asks Geidea nothing; a
  * payment session is created only when the buyer's own browser, having
@@ -89,6 +93,10 @@ export default async function CheckoutPage({
   // Geidea's library, from configuration alone: no request, no session. The
   // page loads it before asking for a session, so a library that will not
   // load can still hand over to the hosted page while nothing is payable.
+  // Which provider takes cards here (lib/payments/provider). One at a time;
+  // the routes re-decide on every request.
+  const provider = cardProvider();
+  const stream = provider === "stream" ? streamConfig() : null;
   let scriptUrl: string | null = null;
   if (isGeideaConfigured()) {
     try {
@@ -105,11 +113,12 @@ export default async function CheckoutPage({
   const { access } = await currentCheckoutAccess();
   const founderTest = access.kind === "founder_test";
   const formOffered = access.kind !== "closed";
-  const live = isLiveCheckout(isGeideaConfigured(), geideaMode());
+  const geideaLive = isLiveCheckout(isGeideaConfigured(), geideaMode());
+  const live = provider === "stream" ? stream !== null && stream.env === "production" : geideaLive;
   // A founder test charges a real card, so only small prices (the route refuses the rest).
   const overFounderCap = founderTest && !withinFounderCap(canonicalAmount(product.price) ?? "");
 
-  // Unless Geidea is live, nothing entered here is really charged: say so
+  // Unless the card provider is live, nothing entered here is really charged: say so
   // above everything. Not shown while the form is not offered, where the card
   // form is replaced by the "not available yet" notice.
   const testMode = formOffered && !live;
@@ -154,7 +163,13 @@ export default async function CheckoutPage({
           <div role="note" className="mt-4 rounded-xl border border-fuchsia-400/40 bg-fuchsia-400/10 px-4 py-3">
             <p className="text-sm font-semibold text-fuchsia-200">{t("founderTestTitle")}</p>
             <p className="mt-0.5 text-sm text-fuchsia-100/80">
-              {live ? t("founderTestBodyLive", { max: FOUNDER_TEST_MAX_SAR }) : t("founderTestBodyTest")}
+              {provider === "stream"
+                ? live
+                  ? t("founderTestBodyLiveStream", { max: FOUNDER_TEST_MAX_SAR })
+                  : t("founderTestBodyTestStream")
+                : live
+                  ? t("founderTestBodyLive", { max: FOUNDER_TEST_MAX_SAR })
+                  : t("founderTestBodyTest")}
             </p>
           </div>
         )}
@@ -162,7 +177,9 @@ export default async function CheckoutPage({
         {testMode && (
           <div role="note" className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3">
             <p className="text-sm font-semibold text-amber-200">{t("testModeTitle")}</p>
-            <p className="mt-0.5 text-sm text-amber-100/80">{t("testModeBody")}</p>
+            <p className="mt-0.5 text-sm text-amber-100/80">
+              {provider === "stream" ? t("testModeBodyStream") : t("testModeBody")}
+            </p>
           </div>
         )}
 
@@ -199,6 +216,7 @@ export default async function CheckoutPage({
                 productId={product.id}
                 productHref={productHref}
                 scriptUrl={scriptUrl}
+                streamCheckout={provider === "stream"}
                 currency={product.currency}
                 // The discount field is offered only where a code could apply:
                 // a SAR price the checkout route would accept.

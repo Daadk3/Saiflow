@@ -129,8 +129,8 @@ export async function GET(
         });
         if (
           found &&
-          // A success-page reference exists for Geidea and PayPal orders alike.
-          (found.paymentProvider === "GEIDEA" || found.paymentProvider === "PAYPAL") &&
+          // A success-page reference exists for Geidea, PayPal and Stream orders alike.
+          (found.paymentProvider === "GEIDEA" || found.paymentProvider === "PAYPAL" || found.paymentProvider === "STREAM") &&
           found.productId === productId
         ) {
           if (withinReceiptWindow(found.createdAt)) order = { id: found.id, productId: found.productId };
