@@ -799,6 +799,7 @@
     "streamNote": "ستدفع في صفحة الدفع الآمنة لدى Stream، ثم تعود إلى SaiFlow.",
     "payPalOr": "أو",
     "payPalTitle": "الدفع عبر PayPal",
+    "payPalInternational": "للمشترين من خارج السعودية.",
     "payPalOpen": "ادفع عبر PayPal",
     "payPalAmount": "ستدفع {usd} دولار أمريكي عبر PayPal.",
     "payPalRate": "PayPal لا يدعم الريال، لذا حُوّل السعر {sar} ر.س بسعر صرف ثابت قدره {rate} ر.س لكل دولار. قد يضيف بنكك أو PayPal رسوم تحويل عملة.",

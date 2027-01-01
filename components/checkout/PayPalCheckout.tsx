@@ -104,8 +104,11 @@ export function PayPalCheckout({
   sarPerUsd,
   sandbox,
   discountCode = null,
+  international = false,
 }: {
   productId: string;
+  /** True when the card option above is the Saudi one (Stream): this block is then labelled for buyers abroad. */
+  international?: boolean;
   /** An applied discount code's text, or null. The server re-checks it and sets the amount. */
   discountCode?: string | null;
   /** PayPal's public client id, handed over by the page's server. */
@@ -255,6 +258,7 @@ export function PayPalCheckout({
         <h2 id="checkout-pay-by-paypal" className="text-base font-semibold text-white">
           {t("payPalTitle")}
         </h2>
+        {international && <p className="mt-1 text-xs font-medium text-teal-200/80">{t("payPalInternational")}</p>}
         <p className="mt-2 text-sm text-teal-50">
           {t("payPalAmount", { usd: amountUsd })}
         </p>

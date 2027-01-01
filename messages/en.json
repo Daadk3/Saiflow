@@ -799,6 +799,7 @@
     "streamNote": "You will pay on Stream's secure payment page, then come back to SaiFlow.",
     "payPalOr": "or",
     "payPalTitle": "Pay with PayPal",
+    "payPalInternational": "For buyers outside Saudi Arabia.",
     "payPalOpen": "Pay with PayPal",
     "payPalAmount": "You will pay {usd} USD with PayPal.",
     "payPalRate": "PayPal does not support SAR, so the {sar} SAR price is converted at a fixed rate of {rate} SAR per US dollar. Your bank or PayPal may add a currency conversion fee.",

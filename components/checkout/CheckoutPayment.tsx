@@ -287,6 +287,7 @@ export function CheckoutPayment({
           sarPerUsd={paypal.sarPerUsd}
           sandbox={paypal.sandbox}
           discountCode={discountCode}
+          international={streamCheckout}
         />
       )}
     </>

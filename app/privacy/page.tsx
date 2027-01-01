@@ -95,6 +95,7 @@ export default function PrivacyPage() {
                 <li><strong>File uploads (UploadThing):</strong> Digital product files and images you upload are stored and delivered by UploadThing (United States).</li>
                 <li><strong>Virus scanning (Cloudmersive):</strong> Uploaded files are sent to Cloudmersive, which scans them for malware.</li>
                 <li><strong>Card payments (Geidea):</strong> Card payments are processed by Geidea (Saudi Arabia) under its own privacy policy. We never store your full card details.</li>
+                <li><strong>Card payments (Stream):</strong> When a card payment is processed by Stream (Stream Company for Payments, Riyadh, Saudi Arabia, streampay.sa), it is processed under Stream&apos;s own privacy policy. We never store your full card details.</li>
                 <li><strong>PayPal:</strong> When a buyer pays with PayPal, that payment is processed by PayPal under its own privacy policy.</li>
                 <li><strong>Google sign-in:</strong> If you create an account or sign in with Google, that sign-in is processed by Google under its own privacy policy. Fonts on Saiflow are served by us and are not loaded from Google.</li>
                 <li><strong>AI listing helper:</strong> An AI provider (OpenAI or Anthropic, both in the United States) is used only when a seller uses the AI listing helper. This policy does not state which of the two is configured. See section 5 for what is sent.</li>

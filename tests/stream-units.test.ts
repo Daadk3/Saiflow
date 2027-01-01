@@ -429,6 +429,26 @@ describe("what ships with the change", () => {
     }
   });
 
+  test("PayPal stays the second option, labelled for buyers abroad only when Stream is the card option", () => {
+    const payment = read("components/checkout/CheckoutPayment.tsx");
+    assert.ok(payment.indexOf("<StreamCheckout") < payment.indexOf("<PayPalCheckout"), "Stream first, PayPal below");
+    assert.match(payment, /<PayPalCheckout[\s\S]*?international=\{streamCheckout\}[\s\S]*?\/>/);
+    const paypal = read("components/checkout/PayPalCheckout.tsx");
+    assert.match(paypal, /international = false,/);
+    assert.match(paypal, /\{international && <p [^>]*>\{t\("payPalInternational"\)\}<\/p>\}/);
+    const en = JSON.parse(read("messages/en.json")).checkout as Record<string, string>;
+    const ar = JSON.parse(read("messages/ar.json")).checkout as Record<string, string>;
+    assert.equal(en.payPalInternational, "For buyers outside Saudi Arabia.");
+    assert.equal(ar.payPalInternational, "للمشترين من خارج السعودية.");
+  });
+
+  test("the privacy policy names Stream by the name on its own site", () => {
+    const policy = read("app/privacy/page.tsx");
+    assert.ok(policy.includes("<strong>Card payments (Stream):</strong>"));
+    assert.ok(policy.includes("Stream Company for Payments, Riyadh, Saudi Arabia, streampay.sa"));
+    assert.ok(policy.includes("<strong>Card payments (Geidea):</strong>"), "Geidea is still named");
+  });
+
   test("no Stream key name is exposed to the browser", () => {
     const envSource = read("lib/env.ts");
     assert.ok(!/NEXT_PUBLIC_STREAM/.test(envSource));
